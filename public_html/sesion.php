@@ -6,4 +6,5 @@ use App\Controllers\PageController;
 
 $controller = new PageController();
 $sessionId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
-$controller->sesion($sessionId);
+$ver = isset($_GET['ver']) ? (string)$_GET['ver'] : '';
+$controller->sesion($sessionId, $ver);
