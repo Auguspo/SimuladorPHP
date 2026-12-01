@@ -8,6 +8,8 @@ use Throwable;
 
 class SessionController extends ApiController
 {
+    private const EDIT_ROLES = ['instructor', 'master', 'admin'];
+
     private SessionModel $sessionModel;
     private EventModel $eventModel;
 
@@ -19,12 +21,26 @@ class SessionController extends ApiController
 
     public function getLatest(): void
     {
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
+        $limit = isset($_GET['limit']) ? (int) $_GET['limit'] : 50;
+        $search = isset($_GET['search']) ? trim((string) $_GET['search']) : null;
+        if ($search === '') {
+            $search = null;
+        }
+
         try {
-            $sessions = $this->sessionModel->getLatest();
-            $this->jsonResponse(200, ['ok' => true, 'sessions' => $sessions]);
+            $result = $this->sessionModel->getLatest($page, $limit, $search);
+            $this->jsonResponse(200, [
+                'ok' => true,
+                'sessions' => $result['data'],
+                'total' => $result['total'],
+                'page' => $result['page'],
+                'limit' => $result['limit'],
+                'totalPages' => $result['totalPages'],
+            ]);
         } catch (Throwable $exception) {
             error_log($exception->getMessage());
-            $this->jsonResponse(500, ['ok' => false, 'error' => $exception->getMessage()]);
+            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error al obtener las sesiones']);
         }
     }
 
@@ -75,6 +91,7 @@ class SessionController extends ApiController
     public function updateSession(): void
     {
         $this->requireMethod('POST');
+        $this->requireRole(self::EDIT_ROLES);
         try {
             $data = json_decode(file_get_contents('php://input'), true);
             $id = $data['id'] ?? null;
@@ -102,6 +119,7 @@ class SessionController extends ApiController
     public function updateEventTraction(): void
     {
         $this->requireMethod('POST');
+        $this->requireRole(self::EDIT_ROLES);
         try {
             $data = json_decode(file_get_contents('php://input'), true);
             if (!isset($data['event_id']) || !isset($data['traction_mode'])) {
@@ -119,6 +137,7 @@ class SessionController extends ApiController
     public function toggleEventDeletion(): void
     {
         $this->requireMethod('POST');
+        $this->requireRole(self::EDIT_ROLES);
         try {
             $data = json_decode(file_get_contents('php://input'), true);
             if (!isset($data['event_id']) || !isset($data['is_deleted'])) {

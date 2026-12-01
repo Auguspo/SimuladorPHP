@@ -10,10 +10,11 @@ if (!defined('PROJECT_ROOT')) {
     }
 }
 require_once PROJECT_ROOT . '/private/db.php';
+require_once PROJECT_ROOT . '/private/session.php';
 
 class AuthController {
     public function login() {
-        session_start();
+        start_secure_session();
         
         if (isset($_SESSION['user_id'])) {
             header('Location: /');
@@ -36,6 +37,8 @@ class AuthController {
                     if (empty($user['is_active'])) {
                         $error = 'Tu cuenta se encuentra bloqueada o desactivada. Contacta a un administrador.';
                     } else {
+                        // Evita fijación de sesión: nuevo ID al autenticarse.
+                        session_regenerate_id(true);
                         $_SESSION['user_id'] = (int)$user['id'];
                         $_SESSION['role'] = $user['role'];
                         $_SESSION['name'] = $user['name'];
@@ -57,7 +60,12 @@ class AuthController {
     }
 
     public function logout() {
-        session_start();
+        start_secure_session();
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'] ?? '', (bool) $params['secure'], (bool) $params['httponly']);
+        }
         session_destroy();
         header('Location: /login');
         exit;

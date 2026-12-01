@@ -6,13 +6,13 @@ require __DIR__ . '/layout/header.html';
 $userRole = $_SESSION['role'] ?? 'visualizador';
 $canManage = in_array($userRole, ['master', 'instructor'], true);
 
-$sessionId = $session_id ?? 0;
+$sessionId = (int) ($session['id'] ?? $session_id ?? 0);
 $session = $session ?? null;
 $scoring = $scoring ?? null;
 $profile = $profile ?? null;
 
-$requiereReentrenamiento = !empty($profile['requiere_reentrenamiento']) ?? false;
-$reentrenamientoCompletado = !empty($scoring['reentrenamiento_completado']) ?? false;
+$requiereReentrenamiento = !empty($profile['requiere_reentrenamiento']);
+$reentrenamientoCompletado = !empty($scoring['reentrenamiento_completado']);
 $estadoCertificacion = $profile['estado_certificacion'] ?? ($scoring['estado_certificacion'] ?? '');
 $perfilAsignado = $profile['perfil_asignado'] ?? ($scoring['perfil_asignado'] ?? 'Sin perfil');
 $nivelRiesgo = $profile['nivel_riesgo'] ?? ($scoring['nivel_riesgo'] ?? '-');
@@ -27,11 +27,11 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
             <p style="color: var(--text-muted); margin: 0.25rem 0 0 0;">Evaluación de Manejo Defensivo y resultado del Scoring.</p>
         </div>
         <div style="display: flex; gap: 0.5rem;">
-            <a href="/sesion?id=<?= $sessionId ?>" class="btn btn-secondary" style="text-decoration: none;">← Volver a Sesión</a>
+            <a href="/sesion/<?= $sessionId ?>" class="btn btn-secondary" style="text-decoration: none;">← Volver a Sesión</a>
             <?php if (!empty($session['original_session_id'])): ?>
-                <a href="/perfil?session_id=<?= $session['original_session_id'] ?>" class="btn btn-secondary" style="text-decoration: none;">📄 Ver Sesión Original</a>
+                <a href="/sesion/<?= (int) $session['original_session_id'] ?>/perfil" class="btn btn-secondary" style="text-decoration: none;">📄 Ver Perfil de la Original</a>
             <?php endif; ?>
-            <a href="/perfil?session_id=<?= $sessionId ?>" class="btn" style="text-decoration: none;">Actualizar</a>
+            <a href="/sesion/<?= $sessionId ?>/perfil" class="btn" style="text-decoration: none;">Actualizar</a>
         </div>
     </div>
 
@@ -78,8 +78,8 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
                     Esta sesión es un reentrenamiento vinculado a la sesión original #<?= htmlspecialchars($originalSession['id']) ?> del conductor.
                 </p>
                 <div style="display: flex; gap: 1rem;">
-                    <a href="/sesion?id=<?= $originalSession['id'] ?>" class="btn btn-secondary" style="text-decoration: none;">Ver Sesión Original</a>
-                    <a href="/perfil?session_id=<?= $originalSession['id'] ?>" class="btn" style="text-decoration: none;">Ver Perfil de la Original</a>
+                    <a href="/sesion/<?= (int) $originalSession['id'] ?>" class="btn btn-secondary" style="text-decoration: none;">Ver Sesión Original</a>
+                    <a href="/sesion/<?= (int) $originalSession['id'] ?>/perfil" class="btn" style="text-decoration: none;">Ver Perfil de la Original</a>
                 </div>
             </div>
         <?php endif; ?>
@@ -118,7 +118,7 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
 
         <!-- Selección de Sesión de Reentrenamiento (visible para sesión original o sesión de reentrenamiento) -->
         <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid #3b82f6;">
-            <h2 style="margin: 0 0 1rem 0; font-size: 1.25rem; color: #60a5fa; display: flex; align-items: center; gap: 0.5rem;">𔗓 Vincular Sesión de Reentrenamiento</h2>
+            <h2 style="margin: 0 0 1rem 0; font-size: 1.25rem; color: #60a5fa; display: flex; align-items: center; gap: 0.5rem;">🔗 Vincular Sesión de Reentrenamiento</h2>
             <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
                 Seleccioná la sesión posterior (cargada por la ESP32) que deseás vincular como reentrenamiento de esta sesión.
             </p>
@@ -132,7 +132,7 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
                             <?= htmlspecialchars($c['tested_at']) ?> -
                             Puntaje: <?= htmlspecialchars($c['totalScore'] ?? '-') ?> -
                             <?= htmlspecialchars($c['perfil_asignado'] ?? 'Sin scoring') ?>
-                            <?= !empty($c['reentrenamiento_completado']) ? ' (Ya vinculado)' : '' ?>
+                            <?= (!empty($c['original_session_id']) && (int) $c['original_session_id'] === $sessionId) ? ' (Vinculada a esta sesión)' : '' ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -328,7 +328,6 @@ function saveRetraining(e) {
     btn.textContent = 'Guardando...';
 
     const form = e.target;
-    const formData = new FormData(form);
 
     // Determinar dictamen
     const dictamenSeleccionado = form.querySelector('input[name="dictamen"]:checked');
@@ -343,26 +342,47 @@ function saveRetraining(e) {
     }
 
     // Marcar completado si el dictamen es aprobado
-    const completedInput = document.getElementById('retrainingCompleted');
-    completedInput.value = (dictamenSeleccionado && dictamenSeleccionado.value === 'aprobado') ? '1' : '0';
+    const aprobado = dictamenSeleccionado.value === 'aprobado';
+    document.getElementById('retrainingCompleted').value = aprobado ? '1' : '0';
 
-    const data = {};
-    for (let [key, value] of formData.entries()) {
-        data[key] = value;
+    // Recolectar el checklist completo (las claves deben coincidir con el servidor)
+    const checklist = {};
+    form.querySelectorAll('input[type="checkbox"][name^="crit_"]').forEach((cb) => {
+        checklist[cb.name] = cb.checked ? 1 : 0;
+    });
+
+    const criticas = {
+        crit_cinturon: 'Cinturón de seguridad',
+        crit_tiempo_reaccion: 'Tiempo de reacción ante frenadas',
+        crit_distancia_seguimiento: 'Distancia de seguimiento segura',
+        crit_senales_prioridad: 'Respeto de señales de prioridad',
+        crit_conductas_temerarias: 'Erradicación de conductas temerarias'
+    };
+
+    if (aprobado) {
+        const faltantes = Object.entries(criticas)
+            .filter(([key]) => !checklist[key])
+            .map(([, label]) => label);
+        if (faltantes.length > 0) {
+            showToast('Para aprobar faltan aptitudes críticas: ' + faltantes.join(', '), 'error', 5000);
+            btn.disabled = false;
+            btn.textContent = originalText;
+            return false;
+        }
     }
-    data.completed = completedInput.value;
 
     // Obtener sesión de reentrenamiento seleccionada
     const retrainingSelect = document.getElementById('retrainingSessionSelect');
     const retrainingSessionId = retrainingSelect ? retrainingSelect.value : '';
 
-    fetch('/api/scoring/retraining.php', {
+    fetch('/api/scoring/retraining', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            session_id: <?= $sessionId ?>,
-            completed: data.completed === '1',
-            retraining_session_id: retrainingSessionId ? parseInt(retrainingSessionId) : null
+            session_id: <?= (int) $sessionId ?>,
+            completed: aprobado,
+            retraining_session_id: retrainingSessionId ? parseInt(retrainingSessionId) : null,
+            checklist: checklist
         })
     }).then(async (response) => {
         const json = await response.json();

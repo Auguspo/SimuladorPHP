@@ -24,8 +24,12 @@ class SessionModel extends BaseModel
         $params = [];
 
         if ($search !== null && $search !== '') {
-            $where .= ' AND (p.name LIKE :search OR p.dni LIKE :search OR CAST(s.id AS CHAR) LIKE :search)';
-            $params[':search'] = '%' . $search . '%';
+            // Un placeholder distinto por columna: con prepares nativos reutilizar
+            // el mismo nombre provoca errores en algunas versiones de PDO.
+            $where .= ' AND (p.name LIKE :search_name OR p.dni LIKE :search_dni OR CAST(s.id AS CHAR) LIKE :search_id)';
+            $params[':search_name'] = '%' . $search . '%';
+            $params[':search_dni'] = '%' . $search . '%';
+            $params[':search_id'] = '%' . $search . '%';
         }
 
         // Contar total
@@ -109,7 +113,7 @@ class SessionModel extends BaseModel
     public function getByIdOrExternal(string $sessionId): ?array
     {
         $stmt = $this->pdo->prepare("
-            SELECT s.id, s.external_id, s.original_session_id, s.tested_at, s.participant_age, s.participant_weight_kg, s.participant_comment,
+            SELECT s.id, s.external_id, s.original_session_id, s.participant_id, s.tested_at, s.participant_age, s.participant_weight_kg, s.participant_comment,
                    ss.totalScore AS instructor_score,
                    p.name AS participant_name, p.dni AS participant_dni,
                    c.count AS clutch_count, c.total_time_s AS clutch_total_time_s
@@ -133,6 +137,7 @@ class SessionModel extends BaseModel
             'id' => (int) $session['id'],
             'external_id' => $session['external_id'],
             'original_session_id' => $session['original_session_id'] !== null ? (int) $session['original_session_id'] : null,
+            'participant_id' => $session['participant_id'] !== null ? (int) $session['participant_id'] : null,
             'tested_at' => $session['tested_at'],
             'participant_name' => $session['participant_name'],
             'participant_dni' => $session['participant_dni'],
@@ -241,12 +246,15 @@ class SessionModel extends BaseModel
             WHERE s.participant_id = :pid
               AND s.id != :sid
               AND s.tested_at > :tested_at
+              -- Solo sesiones libres o ya vinculadas a esta misma sesión original.
+              AND (s.original_session_id IS NULL OR s.original_session_id = :sid_link)
             ORDER BY s.tested_at ASC
         ");
         $stmt->execute([
             ':pid' => $participantId,
             ':sid' => $excludeSessionId,
             ':tested_at' => $testedAt,
+            ':sid_link' => $excludeSessionId,
         ]);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 

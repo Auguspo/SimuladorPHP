@@ -28,6 +28,7 @@ class DriverProfileController extends ApiController
     public function create(): void
     {
         $this->requireMethod('POST');
+        $this->requireRole(['master', 'instructor', 'admin']);
         try {
             $data = json_decode(file_get_contents('php://input'), true);
             if (!$data) {
@@ -77,6 +78,7 @@ class DriverProfileController extends ApiController
     public function update(int $id): void
     {
         $this->requireMethod('POST');
+        $this->requireRole(['master', 'instructor', 'admin']);
         try {
             $data = json_decode(file_get_contents('php://input'), true);
             if (!$data) {
@@ -135,6 +137,7 @@ class DriverProfileController extends ApiController
     public function delete(int $id): void
     {
         $this->requireMethod('POST');
+        $this->requireRole(['master', 'instructor', 'admin']);
         try {
             $existing = $this->profileModel->getById($id);
             if (!$existing) {

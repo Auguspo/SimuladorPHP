@@ -18,4 +18,20 @@ abstract class ApiController
             $this->jsonResponse(405, ['ok' => false, 'error' => 'Metodo no permitido']);
         }
     }
+
+    /**
+     * Exige que la sesión tenga uno de los roles indicados.
+     * No confundir con estar autenticado (eso lo resuelve private/auth.php).
+     */
+    protected function requireRole(array $roles): void
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
+        $role = $_SESSION['role'] ?? '';
+        if (!in_array($role, $roles, true)) {
+            $this->jsonResponse(403, ['ok' => false, 'error' => 'No autorizado para realizar esta acción']);
+        }
+    }
 }

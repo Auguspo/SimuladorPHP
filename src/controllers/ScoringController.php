@@ -8,6 +8,17 @@ use Throwable;
 
 class ScoringController extends ApiController
 {
+    private const EDIT_ROLES = ['instructor', 'master', 'admin'];
+
+    /** Aptitudes críticas que deben estar aprobadas para dar el reentrenamiento por aprobado. */
+    private const CRITICAL_CHECKLIST = [
+        'crit_cinturon' => 'Cinturón de seguridad',
+        'crit_tiempo_reaccion' => 'Tiempo de reacción ante frenadas',
+        'crit_distancia_seguimiento' => 'Distancia de seguimiento segura',
+        'crit_senales_prioridad' => 'Respeto de señales de prioridad',
+        'crit_conductas_temerarias' => 'Erradicación de conductas temerarias',
+    ];
+
     private ScoringModel $scoringModel;
     private SessionModel $sessionModel;
 
@@ -47,27 +58,26 @@ class ScoringController extends ApiController
 
     private function saveScoring(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        $role = $_SESSION['role'] ?? 'visualizador';
-        if ($role !== 'instructor' && $role !== 'master' && $role !== 'admin') {
-            $this->jsonResponse(403, ['ok' => false, 'error' => 'Unauthorized: Solo instructores o masters pueden editar el scoring']);
-        }
+        $this->requireRole(self::EDIT_ROLES);
 
         $input = file_get_contents('php://input');
         $data = json_decode($input, true);
 
         if (!$data || empty($data['session_id'])) {
-            $this->jsonResponse(400, ['ok' => false, 'error' => 'Invalid data']);
+            $this->jsonResponse(400, ['ok' => false, 'error' => 'Datos inválidos']);
         }
 
-        $sessionId = (int)$data['session_id'];
-        $originalSessionId = !empty($data['original_session_id']) ? (int)$data['original_session_id'] : null;
+        $session = $this->sessionModel->getByIdOrExternal((string) (int) $data['session_id']);
+        if (!$session) {
+            $this->jsonResponse(404, ['ok' => false, 'error' => 'Sesión no encontrada']);
+        }
+
+        $sessionId = (int) $session['id'];
 
         try {
-            $this->scoringModel->saveScoring($sessionId, $data, $originalSessionId);
+            // El vínculo con una sesión original se gestiona solo en saveRetraining
+            // (con validación de participante y fecha).
+            $this->scoringModel->saveScoring($sessionId, $data);
             $profile = $this->scoringModel->computeProfile((int)($data['totalScore'] ?? 0));
             $this->jsonResponse(200, ['ok' => true, 'message' => 'Scoring saved successfully', 'profile' => $profile]);
         } catch (Throwable $e) {
@@ -78,43 +88,90 @@ class ScoringController extends ApiController
 
     public function saveRetraining(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        $role = $_SESSION['role'] ?? 'visualizador';
-        if ($role !== 'instructor' && $role !== 'master' && $role !== 'admin') {
-            $this->jsonResponse(403, ['ok' => false, 'error' => 'Unauthorized: Solo instructores o masters pueden guardar el reentrenamiento']);
-        }
+        $this->requireRole(self::EDIT_ROLES);
 
         $input = file_get_contents('php://input');
         $data = json_decode($input, true);
 
         if (!$data || empty($data['session_id'])) {
-            $this->jsonResponse(400, ['ok' => false, 'error' => 'Invalid data']);
+            $this->jsonResponse(400, ['ok' => false, 'error' => 'Datos inválidos']);
         }
 
-        $sessionId = (int)$data['session_id'];
+        $session = $this->sessionModel->getByIdOrExternal((string) (int) $data['session_id']);
+        if (!$session) {
+            $this->jsonResponse(404, ['ok' => false, 'error' => 'Sesión no encontrada']);
+        }
+
+        $sessionId = (int) $session['id'];
         $completed = !empty($data['completed']);
-        $retrainingSessionId = !empty($data['retraining_session_id']) ? (int)$data['retraining_session_id'] : null;
+        $retrainingSessionId = !empty($data['retraining_session_id']) ? (int) $data['retraining_session_id'] : null;
+
+        if ($this->scoringModel->getBySessionId($sessionId) === null) {
+            $this->jsonResponse(409, ['ok' => false, 'error' => 'La sesión no tiene un scoring registrado.']);
+        }
+
+        // Para aprobar, todas las aptitudes críticas deben estar marcadas.
+        if ($completed) {
+            $checklist = is_array($data['checklist'] ?? null) ? $data['checklist'] : [];
+            $missing = [];
+            foreach (self::CRITICAL_CHECKLIST as $key => $label) {
+                if (empty($checklist[$key])) {
+                    $missing[] = $label;
+                }
+            }
+            if (!empty($missing)) {
+                $this->jsonResponse(400, [
+                    'ok' => false,
+                    'error' => 'Faltan aptitudes críticas: ' . implode(', ', $missing),
+                ]);
+            }
+        }
+
+        // Validar la sesión de reentrenamiento antes de vincularla.
+        if ($retrainingSessionId !== null) {
+            if ($retrainingSessionId === $sessionId) {
+                $this->jsonResponse(400, ['ok' => false, 'error' => 'Una sesión no puede ser reentrenamiento de sí misma']);
+            }
+
+            $candidate = $this->sessionModel->getByIdOrExternal((string) $retrainingSessionId);
+            if (!$candidate) {
+                $this->jsonResponse(404, ['ok' => false, 'error' => 'La sesión de reentrenamiento no existe']);
+            }
+
+            if (
+                empty($session['participant_id'])
+                || (int) $candidate['participant_id'] !== (int) $session['participant_id']
+            ) {
+                $this->jsonResponse(400, ['ok' => false, 'error' => 'La sesión de reentrenamiento no pertenece al mismo conductor']);
+            }
+
+            if (strtotime((string) $candidate['tested_at']) <= strtotime((string) $session['tested_at'])) {
+                $this->jsonResponse(400, ['ok' => false, 'error' => 'La sesión de reentrenamiento debe ser posterior a la sesión original']);
+            }
+
+            if (
+                !empty($candidate['original_session_id'])
+                && (int) $candidate['original_session_id'] !== $sessionId
+            ) {
+                $this->jsonResponse(400, ['ok' => false, 'error' => 'La sesión ya está vinculada a otra sesión original']);
+            }
+
+            $retrainingSessionId = (int) $candidate['id'];
+        }
 
         try {
-            $this->scoringModel->saveRetrainingResult($sessionId, $completed);
+            if (!$this->scoringModel->saveRetrainingResult($sessionId, $completed)) {
+                $this->jsonResponse(409, ['ok' => false, 'error' => 'No se pudo actualizar el reentrenamiento']);
+            }
 
-            // Si se seleccionó una sesión de reentrenamiento, vincularla con esta sesión original
             if ($retrainingSessionId !== null) {
-                $pdo = db();
-                $updateLink = $pdo->prepare('UPDATE sessions SET original_session_id = :original WHERE id = :id');
-                $updateLink->execute([
-                    ':original' => $sessionId,
-                    ':id' => $retrainingSessionId,
-                ]);
+                $this->scoringModel->linkRetrainingSession($retrainingSessionId, $sessionId);
             }
 
             $this->jsonResponse(200, ['ok' => true, 'message' => 'Resultado de reentrenamiento guardado']);
         } catch (Throwable $e) {
             error_log($e->getMessage());
-            $this->jsonResponse(500, ['ok' => false, 'error' => 'Internal Server Error']);
+            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error al guardar el reentrenamiento']);
         }
     }
 }

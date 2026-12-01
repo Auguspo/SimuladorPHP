@@ -58,72 +58,61 @@ class PageController
 
         if ($sessionId > 0) {
             $sessionModel = new SessionModel();
-            $session = $sessionModel->getByIdOrExternal((string)$sessionId);
+            $session = $sessionModel->getByIdOrExternal((string) $sessionId);
 
-            if ($session && !empty($session['original_session_id'])) {
-                $originalSession = $sessionModel->getByIdOrExternal((string)$session['original_session_id']);
-            }
+            if ($session) {
+                // A partir de acá siempre se usa el ID interno (la URL puede traer external_id).
+                $realSessionId = (int) $session['id'];
 
-            $scoringModel = new ScoringModel();
-            $scoring = $scoringModel->getBySessionId($sessionId);
-
-            // Recalcular perfil automáticamente si hay puntaje de scoring guardado
-            if ($scoring && !empty($scoring['totalScore'])) {
-                $computed = $scoringModel->computeProfile((int)$scoring['totalScore']);
-                $needsUpdate = false;
-
-                if (
-                    empty($scoring['perfil_asignado']) ||
-                    $scoring['perfil_asignado'] !== $computed['perfil_asignado'] ||
-                    $scoring['nivel_riesgo'] !== $computed['nivel_riesgo'] ||
-                    $scoring['estado_certificacion'] !== $computed['estado_certificacion'] ||
-                    ($scoring['requiere_reentrenamiento'] ?? 0) !== ($computed['requiere_reentrenamiento'] ? 1 : 0)
-                ) {
-                    $needsUpdate = true;
+                if (!empty($session['original_session_id'])) {
+                    $originalSession = $sessionModel->getByIdOrExternal((string) $session['original_session_id']);
                 }
 
-                if ($needsUpdate) {
-                    $scoringModel->saveScoring($sessionId, [
-                        'tiempoReaccionFrenadas' => $scoring['tiempoReaccionFrenadas'] ?? 0,
-                        'usoSistemaActivoPasivo' => $scoring['usoSistemaActivoPasivo'] ?? 0,
-                        'frenadoAceleracionProgresiva' => $scoring['frenadoAceleracionProgresiva'] ?? 0,
-                        'respetoSenalesViales' => $scoring['respetoSenalesViales'] ?? 0,
-                        'usoSenalizacionLuminaria' => $scoring['usoSenalizacionLuminaria'] ?? 0,
-                        'tomaDecisionesSeguras' => $scoring['tomaDecisionesSeguras'] ?? 0,
-                        'evitacionManiobrasPeligrosas' => $scoring['evitacionManiobrasPeligrosas'] ?? 0,
-                        'velocidadAdecuadaContexto' => $scoring['velocidadAdecuadaContexto'] ?? 0,
-                        'conduccionSuavePredecible' => $scoring['conduccionSuavePredecible'] ?? 0,
-                        'maniobrasEvasivasSeguras' => $scoring['maniobrasEvasivasSeguras'] ?? 0,
-                        'evaluacionCorrectaSalidasRiesgo' => $scoring['evaluacionCorrectaSalidasRiesgo'] ?? 0,
-                        'totalScore' => (int)$scoring['totalScore'],
-                    ]);
-                    $profile = $computed;
-                } else {
-                    $storedProfile = $scoringModel->getProfileBySessionId($sessionId);
+                $scoringModel = new ScoringModel();
+                $scoring = $scoringModel->getBySessionId($realSessionId);
+
+                // Recalcular el perfil si los rangos configurables cambiaron.
+                if ($scoring !== null && $scoring['totalScore'] !== null) {
+                    $computed = $scoringModel->computeProfile((int) $scoring['totalScore']);
+                    $retrainingCompleted = !empty($scoring['reentrenamiento_completado']);
+
+                    $needsUpdate =
+                        (string) ($scoring['perfil_asignado'] ?? '') !== (string) ($computed['perfil_asignado'] ?? '')
+                        || (string) ($scoring['nivel_riesgo'] ?? '') !== (string) ($computed['nivel_riesgo'] ?? '')
+                        || (int) ($scoring['requiere_reentrenamiento'] ?? 0) !== ($computed['requiere_reentrenamiento'] ? 1 : 0)
+                        || (!$retrainingCompleted
+                            && (string) ($scoring['estado_certificacion'] ?? '') !== (string) ($computed['estado_certificacion'] ?? ''));
+
+                    if ($needsUpdate) {
+                        // No pisar el dictamen del reentrenamiento ya guardado.
+                        $scoringModel->refreshProfileSnapshot($realSessionId, $computed, $retrainingCompleted);
+                        $scoring = $scoringModel->getBySessionId($realSessionId);
+                    }
+
                     $profile = [
-                        'perfil_asignado' => $scoring['perfil_asignado'],
-                        'nivel_riesgo' => $scoring['nivel_riesgo'],
-                        'estado_certificacion' => $scoring['estado_certificacion'],
+                        'perfil_asignado' => $scoring['perfil_asignado'] ?? $computed['perfil_asignado'],
+                        'nivel_riesgo' => $scoring['nivel_riesgo'] ?? $computed['nivel_riesgo'],
+                        'estado_certificacion' => $scoring['estado_certificacion'] ?? $computed['estado_certificacion'],
                         'requiere_reentrenamiento' => !empty($scoring['requiere_reentrenamiento']),
-                        'descripcion' => $storedProfile['descripcion'] ?? null,
+                        'descripcion' => $computed['descripcion'] ?? null,
                     ];
+                } else {
+                    $profile = $scoringModel->getProfileBySessionId($realSessionId);
                 }
-            } else {
-                $profile = $scoringModel->getProfileBySessionId($sessionId);
-            }
 
-            // Obtener sesiones candidatas de reentrenamiento (mismo participante, fecha posterior)
-            if ($session && !empty($session['participant_id'])) {
-                $retrainingCandidates = $sessionModel->getRetrainingCandidates(
-                    $session['participant_id'],
-                    $sessionId,
-                    $session['tested_at']
-                );
+                // Sesiones candidatas: mismo participante y fecha posterior.
+                if (!empty($session['participant_id'])) {
+                    $retrainingCandidates = $sessionModel->getRetrainingCandidates(
+                        (int) $session['participant_id'],
+                        $realSessionId,
+                        (string) $session['tested_at']
+                    );
+                }
             }
         }
 
         $this->render('perfil', [
-            'session_id' => $sessionId,
+            'session_id' => $session['id'] ?? $sessionId,
             'session' => $session,
             'originalSession' => $originalSession,
             'scoring' => $scoring,

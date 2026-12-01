@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-ini_set('error_log', __DIR__ . '/error_debug.log');
-
 if (!defined('PROJECT_ROOT')) {
     if (@file_exists(dirname(__DIR__) . '/private/config.php')) {
         define('PROJECT_ROOT', dirname(__DIR__));
@@ -15,6 +13,15 @@ if (!defined('PROJECT_ROOT')) {
         define('PROJECT_ROOT', dirname(__DIR__));
     }
 }
+
+// El log vive fuera de public_html para que no sea accesible por HTTP.
+// Si private/ es de solo lectura (Docker), se usa el directorio temporal.
+$logFile = PROJECT_ROOT . '/private/error_debug.log';
+if (!is_writable(PROJECT_ROOT . '/private')) {
+    $logFile = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'simulador_error.log';
+}
+ini_set('log_errors', '1');
+ini_set('error_log', $logFile);
 
 // Cargar configuración si aún no se ha cargado
 if (file_exists(PROJECT_ROOT . '/private/config.php')) {

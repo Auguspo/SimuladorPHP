@@ -95,6 +95,44 @@ class ScoringModel extends BaseModel
         }
     }
 
+    /**
+     * Actualiza únicamente la foto del perfil (rango/riesgo) sin tocar el
+     * dictamen del reentrenamiento cuando $preserveCertification es true.
+     */
+    public function refreshProfileSnapshot(int $sessionId, array $profile, bool $preserveCertification = false): void
+    {
+        $sql = 'UPDATE session_scorings SET
+                    perfil_asignado = :perfil,
+                    nivel_riesgo = :nivel,
+                    requiere_reentrenamiento = :requiere';
+        if (!$preserveCertification) {
+            $sql .= ', estado_certificacion = :estado';
+        }
+        $sql .= ' WHERE session_id = :session_id';
+
+        $params = [
+            ':perfil' => $profile['perfil_asignado'],
+            ':nivel' => $profile['nivel_riesgo'],
+            ':requiere' => !empty($profile['requiere_reentrenamiento']) ? 1 : 0,
+            ':session_id' => $sessionId,
+        ];
+        if (!$preserveCertification) {
+            $params[':estado'] = $profile['estado_certificacion'];
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+    }
+
+    public function linkRetrainingSession(int $retrainingSessionId, int $originalSessionId): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE sessions SET original_session_id = :original WHERE id = :id');
+        $stmt->execute([
+            ':original' => $originalSessionId,
+            ':id' => $retrainingSessionId,
+        ]);
+    }
+
     public function computeProfile(int $totalScore): array
     {
         $profile = $this->profileModel->getProfileByScore($totalScore);
@@ -117,7 +155,7 @@ class ScoringModel extends BaseModel
         return $row ?: null;
     }
 
-    public function saveRetrainingResult(int $sessionId, bool $completed, ?string $instructorDictamen = null): void
+    public function saveRetrainingResult(int $sessionId, bool $completed): bool
     {
         $estado = $completed
             ? 'APROBADO - COMPETENCIA DEMOSTRADA CON REENTRENAMIENTO'
@@ -128,7 +166,7 @@ class ScoringModel extends BaseModel
             fecha_reentrenamiento = NOW(),
             estado_certificacion = :estado
             WHERE session_id = :session_id');
-        $stmt->execute([
+        return (bool) $stmt->execute([
             ':completed' => $completed ? 1 : 0,
             ':estado' => $estado,
             ':session_id' => $sessionId,

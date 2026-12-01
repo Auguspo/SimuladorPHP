@@ -2,11 +2,13 @@ DirectoryIndex index.php
 
 RewriteEngine On
 
-# Forzar HTTPS (solo en producción, no en localhost)
-RewriteCond %{HTTPS} off [OR]
+# Forzar HTTPS (solo en producción, no en localhost).
+# Ambas condiciones son AND: si el proxy ya sirvió por HTTPS (X-Forwarded-Proto)
+# no se vuelve a redirigir, evitando el bucle infinito de redirecciones.
+RewriteCond %{HTTPS} !=on
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
-RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
 # Ingesta
 RewriteRule ^api/telemetry/?$ api/ingest.php [L]
@@ -34,11 +36,20 @@ RewriteRule ^participantes/?$ participantes.php [L]
 RewriteRule ^participantes/([0-9]+)/?$ conductor.php?id=$1 [L,QSA]
 RewriteRule ^estadisticas/?$ estadisticas.php [L]
 RewriteRule ^opciones/?$ opciones.php [L]
+# Compatibilidad: /perfil?session_id=X redirige (301) a la ruta canónica.
 RewriteRule ^perfil/?$ perfil.php [L]
-RewriteRule ^sesion/([^/]+)/?$ sesion.php?id=$1 [L,QSA]
+# Rutas canónicas de sesión (la regla más específica va primero).
+RewriteRule ^sesion/([0-9]+)/perfil/?$ sesion.php?id=$1&ver=perfil [L,QSA]
+RewriteRule ^sesion/([^/]+)/?$ sesion.php?id=$1 [L,QSA]
+RewriteRule ^sesion/?$ sesion.php [L,QSA]
 
 # Bloquear acceso a archivos ocultos
 RewriteRule ^\. - [F,L]
+
+# Bloquear archivos que no deben servirse por HTTP
+<FilesMatch "\.(log|sql|md|docx|env|ini|bak|old)$">
+    Require all denied
+</FilesMatch>
 
 # Cabeceras de seguridad
 <IfModule mod_headers.c>
