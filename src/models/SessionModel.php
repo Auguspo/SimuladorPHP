@@ -241,7 +241,7 @@ class SessionModel extends BaseModel
             WHERE s.participant_id = :pid
               AND s.id != :sid
               AND s.tested_at > :tested_at
-            ORDER BY ss.totalScore IS NULL, ss.totalScore ASC
+            ORDER BY s.tested_at ASC
         ");
         $stmt->execute([
             ':pid' => $participantId,
