@@ -45,7 +45,7 @@ function promptResetPassword(userId, username) {
         document.getElementById('reset_new_password').value = newPwd.trim();
         document.getElementById('resetPasswordForm').submit();
     } else if (newPwd !== null) {
-        alert('La contrase\u00f1a debe tener al menos 6 caracteres.');
+        showToast('La contraseña debe tener al menos 6 caracteres.', 'error', 4000);
     }
 }
 
@@ -76,3 +76,123 @@ function validatePasswordUpdate(form) {
     errorMsg.style.display = 'none';
     return true;
 }
+
+// =========================================
+// Perfiles de Conductor (CRUD)
+// =========================================
+
+function openProfileModal(profile = null) {
+    const modal = document.getElementById('profileModal');
+    const title = document.getElementById('profileModalTitle');
+    const form = document.getElementById('profileForm');
+    const idInput = document.getElementById('profileId');
+    const methodInput = document.getElementById('profileMethod');
+
+    form.reset();
+    idInput.value = '';
+    methodInput.value = '';
+
+    if (profile) {
+        title.textContent = 'Editar Perfil';
+        idInput.value = profile.id;
+        methodInput.value = 'PUT';
+        document.getElementById('profileNombre').value = profile.nombre || '';
+        document.getElementById('profileDescripcion').value = profile.descripcion || '';
+        document.getElementById('profileRangoMin').value = profile.rango_min || '';
+        document.getElementById('profileRangoMax').value = profile.rango_max || '';
+        document.getElementById('profileOrden').value = profile.orden || 0;
+        document.getElementById('profileNivel').value = profile.nivel_riesgo || 'bajo';
+        document.getElementById('profileEstado').value = profile.estado_certificacion || '';
+        document.getElementById('profileReentrenamiento').checked = profile.requiere_reentrenamiento === true || profile.requiere_reentrenamiento === 1 || profile.requiere_reentrenamiento === '1';
+        document.getElementById('profileActivo').checked = profile.activo !== false && profile.activo !== 0 && profile.activo !== '0';
+    } else {
+        title.textContent = 'Nuevo Perfil';
+    }
+
+    modal.style.display = 'flex';
+}
+
+function closeProfileModal() {
+    document.getElementById('profileModal').style.display = 'none';
+}
+
+async function saveProfile(e) {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    const id = document.getElementById('profileId').value;
+    const method = document.getElementById('profileMethod').value || (id ? 'PUT' : 'POST');
+    const url = id ? `/api/driver_profiles.php?id=${id}` : '/api/driver_profiles.php';
+
+    const data = {
+        nombre: document.getElementById('profileNombre').value,
+        descripcion: document.getElementById('profileDescripcion').value,
+        rango_min: document.getElementById('profileRangoMin').value,
+        rango_max: document.getElementById('profileRangoMax').value,
+        orden: document.getElementById('profileOrden').value,
+        nivel_riesgo: document.getElementById('profileNivel').value,
+        estado_certificacion: document.getElementById('profileEstado').value,
+        requiere_reentrenamiento: document.getElementById('profileReentrenamiento').checked ? 1 : 0,
+        activo: document.getElementById('profileActivo').checked ? 1 : 0,
+        _method: method,
+    };
+
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams(data),
+        });
+        const json = await response.json();
+        if (json.ok) {
+            closeProfileModal();
+            showToast('Perfil guardado correctamente.', 'success', 4000);
+            setTimeout(() => location.reload(), 600);
+        } else {
+            showToast(json.error || 'No se pudo guardar el perfil.', 'error', 5000);
+        }
+    } catch (err) {
+        showToast('Error de red al guardar el perfil.', 'error', 5000);
+    } finally {
+        btn.disabled = false;
+        btn.textContent = originalText;
+    }
+}
+
+function editProfile(profile) {
+    openProfileModal(profile);
+}
+
+async function deleteProfile(id, name) {
+    if (!confirm(`¿Estás seguro de que deseas eliminar el perfil "${name}"?`)) return;
+
+    try {
+        const response = await fetch(`/api/driver_profiles.php?id=${id}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ _method: 'DELETE' }),
+        });
+        const json = await response.json();
+        if (json.ok) {
+            showToast('Perfil eliminado correctamente.', 'success', 4000);
+            setTimeout(() => location.reload(), 600);
+        } else {
+            showToast(json.error || 'No se pudo eliminar el perfil.', 'error', 5000);
+        }
+    } catch (err) {
+        showToast('Error de red al eliminar el perfil.', 'error', 5000);
+    }
+}
+
+// Cerrar modal al hacer clic fuera
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('profileModal');
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeProfileModal();
+        });
+    }
+});

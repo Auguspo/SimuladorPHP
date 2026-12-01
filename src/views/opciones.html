@@ -50,7 +50,9 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
         <button type="button" class="tab-btn active" onclick="switchTab('profileTab', this)">Mi Perfil</button>
         <?php if ($canManageUsers): ?>
             <button type="button" class="tab-btn" onclick="switchTab('usersTab', this)">Gestión de Usuarios (<?= count($allUsersList ?? []) ?>)</button>
-            <!-- <button type="button" class="tab-btn" onclick="switchTab('settingsTab', this)">Límites de Reacción</button> -->
+            <?php if ($canManageUsers): ?>
+            <button type="button" class="tab-btn" onclick="switchTab('profilesTab', this)">Perfiles de Conductor</button>
+            <?php endif; ?>
         <?php endif; ?>
     </div>
 
@@ -302,6 +304,158 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                 <input type="hidden" id="reset_new_password" name="new_password" autocomplete="new-password" value="" />
             </form>
 
+        </div>
+    </div>
+<?php endif; ?>
+
+<!-- PESTAÑA: PERFILES DE CONDUCTOR -->
+<?php if ($canManageUsers): ?>
+    <div id="profilesTab" class="tab-content" style="display: none; background: transparent; border: none; padding: 0; box-shadow: none;">
+        
+        <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 2.5rem; margin-top: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+                <div>
+                    <h2 style="margin: 0; font-size: 1.5rem; color: white;">Perfiles de Conductor</h2>
+                    <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0.25rem 0 0 0;">
+                        Define los rangos de puntaje y recomendaciones de cada perfil. Se asignan automáticamente al guardar el Scoring.
+                    </p>
+                </div>
+                <button type="button" style="background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0.85rem 1.75rem; font-weight: 700; cursor: pointer; font-size: 0.95rem;" onclick="openProfileModal()">+ Nuevo Perfil</button>
+            </div>
+
+            <div style="overflow-x: auto; margin-bottom: 2rem;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; width: 40px;">#</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Nombre del Perfil</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; width: 120px;">Rango Puntaje</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; width: 140px;">Nivel Riesgo</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; width: 160px;">Certificación</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; width: 100px; text-align: center;">Reentrena.</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; width: 80px; text-align: center;">Activo</th>
+                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; text-align: right; width: 110px;">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="profilesTableBody">
+                        <?php foreach (($driverProfiles ?? []) as $p): ?>
+                            <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                <td style="padding: 1rem 0.5rem; color: var(--text-muted);">#<?= htmlspecialchars($p['id']) ?></td>
+                                <td style="padding: 1rem 0.5rem;"><strong style="color: white;"><?= htmlspecialchars($p['nombre']) ?></strong></td>
+                                <td style="padding: 1rem 0.5rem;">
+                                    <span style="background: rgba(255,255,255,0.05); padding: 0.25rem 0.5rem; border-radius: 4px; font-family: monospace;">
+                                        <?= htmlspecialchars($p['rango_min']) ?> – <?= htmlspecialchars($p['rango_max']) ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 1rem 0.5rem;">
+                                    <span style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #031c37; background: rgba(<?= 
+                                        ($p['nivel_riesgo'] === 'muy_bajo' || $p['nivel_riesgo'] === 'bajo') ? '52,211,153' : 
+                                        (($p['nivel_riesgo'] === 'medio') ? '250,204,21' : 
+                                        (($p['nivel_riesgo'] === 'alto') ? '248,113,113' : '148,163,184'))
+                                    ?>, 0.15); border: 1px solid rgba(<?= 
+                                        ($p['nivel_riesgo'] === 'muy_bajo' || $p['nivel_riesgo'] === 'bajo') ? '52,211,153' : 
+                                        (($p['nivel_riesgo'] === 'medio') ? '250,204,21' : 
+                                        (($p['nivel_riesgo'] === 'alto') ? '248,113,113' : '148,163,184'))
+                                    ?>, 0.3);">
+                                        <?= htmlspecialchars(App\Models\DriverProfileModel::riskLabel($p['nivel_riesgo'] ?? '-')) ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 1rem 0.5rem; font-size: 0.85rem; color: var(--text-main); max-width: 180px;">
+                                    <?= htmlspecialchars($p['estado_certificacion'] ?? '-') ?>
+                                </td>
+                                <td style="padding: 1rem 0.5rem; text-align: center;">
+                                    <span style="<?= $p['requiere_reentrenamiento'] ? 'color: #f87171; font-weight: 600;' : 'color: #34d399; font-weight: 600;' ?>; font-size: 0.8rem; text-transform: uppercase;">
+                                        <?= $p['requiere_reentrenamiento'] ? 'Sí' : 'No' ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 1rem 0.5rem; text-align: center;">
+                                    <span style="<?= $p['activo'] ? 'color: #34d399;' : 'color: #f87171;' ?>; font-weight: 600; font-size: 0.8rem;">
+                                        <?= $p['activo'] ? '✔' : '✕' ?>
+                                    </span>
+                                </td>
+                                <td style="padding: 1rem 0.5rem; text-align: right;">
+                                    <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                        <button type="button" style="background: transparent; border: 1px solid #60a5fa; color: #60a5fa; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" onclick="editProfile(<?= htmlspecialchars(json_encode($p, JSON_UNESCAPED_UNICODE)) ?>)">Editar</button>
+                                        <button type="button" style="background: transparent; border: 1px solid #f87171; color: #f87171; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" onclick="deleteProfile(<?= $p['id'] ?>, '<?= htmlspecialchars($p['nombre']) ?>')">Eliminar</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <?php if (empty($driverProfiles)): ?>
+                <div style="color: var(--text-muted); text-align: center; padding: 2rem;">No hay perfiles definidos.</div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div id="profileModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center;">
+        <div style="background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 2.5rem; min-width: 500px; max-width: 700px; max-height: 90vh; overflow-y: auto;">
+            <h3 style="margin: 0 0 1.5rem 0; font-size: 1.25rem; color: white; display: flex; align-items: center; gap: 0.5rem;">
+                <span id="profileModalTitle">Nuevo Perfil</span>
+            </h3>
+            <form id="profileForm" onsubmit="return saveProfile(event)">
+                <input type="hidden" id="profileId" name="id" />
+                <input type="hidden" id="profileMethod" name="_method" value="" />
+                
+                <div style="margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Nombre del Perfil</label>
+                    <input type="text" id="profileNombre" name="nombre" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                </div>
+                
+                <div style="margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Descripción (Recomendación)</label>
+                    <textarea id="profileDescripcion" name="descripcion" rows="3" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Rango Mín.</label>
+                        <input type="number" id="profileRangoMin" name="rango_min" min="0" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Rango Máx.</label>
+                        <input type="number" id="profileRangoMax" name="rango_max" min="0" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Orden</label>
+                        <input type="number" id="profileOrden" name="orden" min="0" value="0" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                    </div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Nivel de Riesgo</label>
+                        <select id="profileNivel" name="nivel_riesgo" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                            <option value="muy_bajo">Muy Bajo (Verde)</option>
+                            <option value="bajo">Bajo (Verde)</option>
+                            <option value="medio">Medio (Amarillo)</option>
+                            <option value="alto">Alto (Rojo)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Estado Certificación</label>
+                        <input type="text" id="profileEstado" name="estado_certificacion" placeholder="ej. APROBADO..." style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
+                    <input type="checkbox" id="profileReentrenamiento" name="requiere_reentrenamiento" value="1" style="width: 18px; height: 18px; cursor: pointer;" />
+                    <label for="profileReentrenamiento" style="color: white; font-size: 0.9rem; margin: 0; cursor: pointer;">Requiere reentrenamiento obligatorio</label>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1.5rem;">
+                    <input type="checkbox" id="profileActivo" name="activo" value="1" checked style="width: 18px; height: 18px; cursor: pointer;" />
+                    <label for="profileActivo" style="color: white; font-size: 0.9rem; margin: 0; cursor: pointer;">Perfil activo</label>
+                </div>
+                
+                <div style="display: flex; gap: 1rem; justify-content: flex-end;">
+                    <button type="button" onclick="closeProfileModal()" style="background: transparent; color: var(--text-main); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer;">Cancelar</button>
+                    <button type="submit" style="background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0.75rem 1.75rem; font-weight: 700; cursor: pointer;">Guardar Perfil</button>
+                </div>
+            </form>
         </div>
     </div>
 <?php endif; ?>

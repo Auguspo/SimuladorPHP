@@ -12,8 +12,7 @@ async function loadRanking() {
         
         const json = await response.json();
         if (!json.ok) {
-            status.textContent = 'Error al cargar el ranking.';
-            document.getElementById('content').innerHTML = `<div class="empty-state">${escapeHtml(json.error || 'No se pudo cargar')}</div>`;
+            showToast(json.error || 'No se pudo cargar el ranking.', 'error', 5000);
             return;
         }
         
@@ -55,7 +54,7 @@ async function loadRanking() {
         
     } catch (error) {
         console.error(error);
-        status.textContent = 'Error de red.';
+        showToast('Error de red.', 'error', 5000);
     }
 }
 

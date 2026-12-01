@@ -166,6 +166,12 @@ function renderTable(participants, totalFiltered, totalPages) {
             </td>
             <td style="${strike}">${escapeHtml(participant.dni)}</td>
             <td>${participant.sessions_count}</td>
+            <td data-label="Perfil Última Sesión" style="${participant.last_score !== null ? 'font-weight: 600;' : 'color: var(--text-muted);'}">
+                ${participant.last_score !== null
+                    ? `<span style="color: ${participant.last_nivel_riesgo === 'muy_bajo' || participant.last_nivel_riesgo === 'bajo' ? '#34d399' : participant.last_nivel_riesgo === 'medio' ? '#facc15' : participant.last_nivel_riesgo === 'alto' ? '#f87171' : '#94a3b8'};">${escapeHtml(participant.last_profile || '-')}</span>`
+                    : '<span style="color: var(--text-muted);">Sin sesión</span>'
+                }
+            </td>
             <td style="text-align: right;">
                 ${!isDeleted ? `<button onclick="confirmDeleteParticipant(${participant.id}, '${escapeHtml(participant.name)}')" class="btn btn-danger btn-sm" style="padding: 0.35rem 0.75rem;">Eliminar</button>` : ''}
             </td>
@@ -207,6 +213,7 @@ function renderTable(participants, totalFiltered, totalPages) {
                         <th onclick="sortParticipants('name')" style="cursor: pointer; user-select: none;" title="Ordenar por Nombre">Nombre${getSortIndicator('name')}</th>
                         <th onclick="sortParticipants('dni')" style="cursor: pointer; user-select: none;" title="Ordenar por DNI">DNI${getSortIndicator('dni')}</th>
                         <th onclick="sortParticipants('sessions_count')" style="cursor: pointer; user-select: none;" title="Ordenar por Sesiones">Sesiones registradas${getSortIndicator('sessions_count')}</th>
+                        <th style="text-align: center;">Perfil Última Sesión</th>
                         <th style="text-align: right;">Acciones</th>
                     </tr>
                 </thead>
@@ -260,10 +267,10 @@ async function deleteParticipant(id) {
                 applySearch();
             }
         } else {
-            alert('Error al eliminar: ' + (data.error || 'Desconocido'));
+            showToast('Error al eliminar: ' + (data.error || 'Desconocido'), 'error', 5000);
         }
     } catch (error) {
         console.error(error);
-        alert('Error de red al intentar eliminar el participante.');
+        showToast('Error de red al intentar eliminar el participante.', 'error', 5000);
     }
 }

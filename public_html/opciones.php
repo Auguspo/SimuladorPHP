@@ -73,4 +73,14 @@ if ($currentUserRole !== 'visualizador') {
     $allUsersList = $userController->getAllUsers();
 }
 
+$driverProfiles = [];
+if ($currentUserRole !== 'visualizador') {
+    try {
+        $driverProfiles = (new App\Models\DriverProfileModel())->getAll();
+    } catch (Throwable $e) {
+        // Tabla aún no migrada; se muestra vacía hasta ejecutar run_migrations.php
+        $driverProfiles = [];
+    }
+}
+
 require_once PROJECT_ROOT . '/src/views/opciones.html';

@@ -31,8 +31,7 @@ async function loadSession() {
         const json = await response.json();
 
         if (!json.ok) {
-            status.textContent = 'Error al cargar la sesión.';
-            container.innerHTML = `<div class="empty-state">${escapeHtml(json.error || 'Sesión no encontrada.')}</div>`;
+            showToast(json.error || 'Sesión no encontrada.', 'error', 5000);
             return;
         }
 
@@ -57,8 +56,7 @@ async function loadSession() {
             exportScoringBtn.href = `/export_scoring.php?id=${currentSessionData.id}`;
         }
     } catch (error) {
-        status.textContent = 'Error de red al obtener la sesión.';
-        container.innerHTML = '<div class="empty-state">No se pudo conectar con el servidor.</div>';
+        showToast('No se pudo conectar con el servidor.', 'error', 5000);
         console.error(error);
     }
 }
@@ -188,12 +186,12 @@ function renderSession(session, deletedFilter) {
             </div>
             
         </div>
-        <!-- BARRA DE EVENTOS & FILTRO Y/N/ALL -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
-            <h2 style="margin: 0; font-size: 1.25rem;">Eventos de Reacción</h2>
-            
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <label for="sessionDeletedFilter" style="font-size: 0.85rem; color: var(--text-muted);">Filtro de Borrados:</label>
+            <!-- BARRA DE EVENTOS & FILTRO Y/N/ALL -->
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+                <h2 style="margin: 0; font-size: 1.25rem;">Eventos de Reacción</h2>
+                
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <label for="sessionDeletedFilter" style="font-size: 0.85rem; color: var(--text-muted);">Filtro de Borrados:</label>
                 <select id="sessionDeletedFilter" onchange="loadSession()" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; border-radius: 6px; width: auto; background: rgba(15,23,42,0.7);">
                     <option value="N" ${deletedFilter === 'N' ? 'selected' : ''}>N (Vigentes)</option>
                     <option value="Y" ${deletedFilter === 'Y' ? 'selected' : ''}>Y (Solo Borrados)</option>
@@ -261,10 +259,10 @@ async function submitEditSession(e) {
             closeEditModal();
             loadSession(); // reload data
         } else {
-            window.statusModal('Error', json.error || 'No se pudo actualizar', true);
+            showToast(json.error || 'No se pudo actualizar', 'error', 5000);
         }
     } catch (e) {
-        window.statusModal('Error', 'Error de red', true);
+        showToast('Error de red', 'error', 5000);
     } finally {
         btn.disabled = false;
         btn.textContent = 'Guardar Cambios';
@@ -284,11 +282,11 @@ async function updateEventTraction(eventId, newTraction) {
         });
         const json = await response.json();
         if (!json.ok) {
-            window.statusModal('Error', json.error || 'Error al actualizar tracción', true);
+            showToast(json.error || 'Error al actualizar tracción', 'error', 5000);
             loadSession(); // reset view
         }
     } catch (e) {
-        window.statusModal('Error', 'Error de red', true);
+        showToast('Error de red', 'error', 5000);
         loadSession(); // reset view
     }
 }
@@ -310,7 +308,7 @@ async function toggleEventDeletion(eventId, isDeleted) {
 
         const json = await response.json();
         if (!json.ok) {
-            window.statusModal('Error', json.error || 'No se pudo actualizar el estado del evento.', true);
+            showToast(json.error || 'No se pudo actualizar el estado del evento.', 'error', 5000);
             return;
         }
 
@@ -318,7 +316,7 @@ async function toggleEventDeletion(eventId, isDeleted) {
         loadSession();
     } catch (e) {
         console.error('Error al cambiar borrado del evento:', e);
-        window.statusModal('Error', 'Error de conexión al actualizar el evento.', true);
+        showToast('Error de conexión al actualizar el evento.', 'error', 5000);
     }
 }
 
@@ -425,18 +423,17 @@ function closeScoringModal() {
 async function submitScoring(e) {
     e.preventDefault();
     
-    window.statusModal('Confirmar', '¿Estás seguro que deseas guardar este scoring?', false, true, async (confirmed) => {
-        if (!confirmed) return;
-        
-        const btn = document.getElementById('btnSaveScoring');
-        btn.disabled = true;
-        btn.textContent = 'Guardando...';
-        
-        const payload = {
-        session_id: document.getElementById('scoringSessionId').value,
-        totalScore: document.getElementById('scoringTotal').textContent
-    };
+    if (!window.confirm('¿Estás seguro que deseas guardar este scoring?')) return;
     
+    const btn = document.getElementById('btnSaveScoring');
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+    
+    const payload = {
+    session_id: document.getElementById('scoringSessionId').value,
+    totalScore: document.getElementById('scoringTotal').textContent
+};
+
     scoringQuestions.forEach(q => {
         const selected = document.querySelector(`input[name="${q.id}"]:checked`);
         payload[q.id] = selected ? parseInt(selected.value) : 0;
@@ -451,17 +448,16 @@ async function submitScoring(e) {
         const json = await res.json();
         if (json.ok) {
             closeScoringModal();
-            window.statusModal('Éxito', 'El scoring se guardó correctamente.', false);
+            showToast('El scoring se guardó correctamente.', 'success', 4000);
         } else {
-            window.statusModal('Error', json.error || 'Error al guardar el scoring', true);
+            showToast(json.error || 'Error al guardar el scoring', 'error', 5000);
         }
     } catch (e) {
-        window.statusModal('Error', 'Error de conexión', true);
+        showToast('Error de conexión', 'error', 5000);
     } finally {
         btn.disabled = false;
         btn.innerHTML = '<img src="/assets/icons/star.svg" style="width: 14px; height: 14px; filter: brightness(0) invert(1); display: block;" /><span>Guardar Scoring</span>';
     }
-    });
 }
 
 // Call init on load
