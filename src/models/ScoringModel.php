@@ -2,10 +2,18 @@
 
 namespace App\Models;
 
+use App\Models\DriverProfileModel;
 use PDO;
 
 class ScoringModel extends BaseModel
 {
+    private DriverProfileModel $profileModel;
+
+    public function __construct()
+    {
+        $this->pdo = db();
+        $this->profileModel = new DriverProfileModel();
+    }
     public function getBySessionId(int $sessionId): ?array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM session_scorings WHERE session_id = :session_id');
@@ -15,15 +23,28 @@ class ScoringModel extends BaseModel
         return $row ?: null;
     }
 
-    public function saveScoring(int $sessionId, array $data): void
+    public function saveScoring(int $sessionId, array $data, ?int $originalSessionId = null): void
     {
+        $totalScore = (int)($data['totalScore'] ?? 0);
+        $profile = $this->profileModel->getProfileByScore($totalScore);
+
+        if ($profile === null) {
+            $profile = [
+                'perfil_asignado' => 'Sin perfil asignado',
+                'nivel_riesgo' => null,
+                'estado_certificacion' => null,
+                'requiere_reentrenamiento' => false,
+            ];
+        }
+
         $sql = "INSERT INTO session_scorings (
             session_id, tiempoReaccionFrenadas, usoSistemaActivoPasivo, frenadoAceleracionProgresiva,
             respetoSenalesViales, usoSenalizacionLuminaria, tomaDecisionesSeguras, evitacionManiobrasPeligrosas,
             velocidadAdecuadaContexto, conduccionSuavePredecible, maniobrasEvasivasSeguras, evaluacionCorrectaSalidasRiesgo,
-            totalScore
+            totalScore, perfil_asignado, nivel_riesgo, estado_certificacion, requiere_reentrenamiento
         ) VALUES (
-            :session_id, :v1, :v2, :v3, :v4, :v5, :v6, :v7, :v8, :v9, :v10, :v11, :total
+            :session_id, :v1, :v2, :v3, :v4, :v5, :v6, :v7, :v8, :v9, :v10, :v11, :total,
+            :perfil, :nivel, :estado, :requiere
         ) ON DUPLICATE KEY UPDATE
             tiempoReaccionFrenadas = VALUES(tiempoReaccionFrenadas),
             usoSistemaActivoPasivo = VALUES(usoSistemaActivoPasivo),
@@ -36,7 +57,11 @@ class ScoringModel extends BaseModel
             conduccionSuavePredecible = VALUES(conduccionSuavePredecible),
             maniobrasEvasivasSeguras = VALUES(maniobrasEvasivasSeguras),
             evaluacionCorrectaSalidasRiesgo = VALUES(evaluacionCorrectaSalidasRiesgo),
-            totalScore = VALUES(totalScore)
+            totalScore = VALUES(totalScore),
+            perfil_asignado = VALUES(perfil_asignado),
+            nivel_riesgo = VALUES(nivel_riesgo),
+            estado_certificacion = VALUES(estado_certificacion),
+            requiere_reentrenamiento = VALUES(requiere_reentrenamiento)
         ";
 
         $stmt = $this->pdo->prepare($sql);
@@ -53,7 +78,60 @@ class ScoringModel extends BaseModel
             ':v9' => (int)($data['conduccionSuavePredecible'] ?? 0),
             ':v10' => (int)($data['maniobrasEvasivasSeguras'] ?? 0),
             ':v11' => (int)($data['evaluacionCorrectaSalidasRiesgo'] ?? 0),
-            ':total' => (int)($data['totalScore'] ?? 0),
+            ':total' => $totalScore,
+            ':perfil' => $profile['perfil_asignado'],
+            ':nivel' => $profile['nivel_riesgo'],
+            ':estado' => $profile['estado_certificacion'],
+            ':requiere' => $profile['requiere_reentrenamiento'] ? 1 : 0,
+        ]);
+
+        // Vincular sesión de reentrenamiento con la sesión original
+        if ($originalSessionId !== null) {
+            $updateLink = $this->pdo->prepare('UPDATE sessions SET original_session_id = :original WHERE id = :id');
+            $updateLink->execute([
+                ':original' => $originalSessionId,
+                ':id' => $sessionId,
+            ]);
+        }
+    }
+
+    public function computeProfile(int $totalScore): array
+    {
+        $profile = $this->profileModel->getProfileByScore($totalScore);
+        if ($profile === null) {
+            return [
+                'perfil_asignado' => 'Sin perfil asignado',
+                'nivel_riesgo' => null,
+                'estado_certificacion' => null,
+                'requiere_reentrenamiento' => false,
+            ];
+        }
+        return $profile;
+    }
+
+    public function getProfileBySessionId(int $sessionId): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT perfil_asignado, nivel_riesgo, estado_certificacion, requiere_reentrenamiento, reentrenamiento_completado, fecha_reentrenamiento, totalScore FROM session_scorings WHERE session_id = :session_id');
+        $stmt->execute([':session_id' => $sessionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    public function saveRetrainingResult(int $sessionId, bool $completed, ?string $instructorDictamen = null): void
+    {
+        $estado = $completed
+            ? 'APROBADO - COMPETENCIA DEMOSTRADA CON REENTRENAMIENTO'
+            : 'NO APROBADO - REENTRENAMIENTO OBLIGATORIO';
+
+        $stmt = $this->pdo->prepare('UPDATE session_scorings SET
+            reentrenamiento_completado = :completed,
+            fecha_reentrenamiento = NOW(),
+            estado_certificacion = :estado
+            WHERE session_id = :session_id');
+        $stmt->execute([
+            ':completed' => $completed ? 1 : 0,
+            ':estado' => $estado,
+            ':session_id' => $sessionId,
         ]);
     }
 }

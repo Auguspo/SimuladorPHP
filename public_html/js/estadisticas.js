@@ -112,14 +112,14 @@ async function loadStats() {
 
         const json = await response.json();
         if (!json.ok) {
-            container.innerHTML = `<div class="empty-state">Error al cargar las estadísticas: ${escapeHtml(json.error || '')}</div>`;
+            showToast(json.error || 'Error al cargar las estadísticas.', 'error', 5000);
             return;
         }
 
         renderDashboard(json);
     } catch (err) {
         console.error(err);
-        container.innerHTML = '<div class="empty-state">No se pudo conectar con el servidor.</div>';
+        showToast('No se pudo conectar con el servidor.', 'error', 5000);
     }
 }
 

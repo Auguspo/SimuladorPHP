@@ -1,5 +1,13 @@
-RewriteEngine On
-
+DirectoryIndex index.php
+
+RewriteEngine On
+
+# Forzar HTTPS (solo en producción, no en localhost)
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
 # Ingesta
 RewriteRule ^api/telemetry/?$ api/ingest.php [L]
 
@@ -12,7 +20,9 @@ RewriteRule ^api/stats/?$ api/stats.php [L]
 RewriteRule ^api/toggle_event_deletion/?$ api/toggle_event_deletion.php [L]
 RewriteRule ^api/update_session/?$ api/update_session.php [L]
 RewriteRule ^api/update_event_traction/?$ api/update_event_traction.php [L]
-RewriteRule ^api/scoring/?$ api/scoring.php [L]
+RewriteRule ^api/scoring/?$ api/scoring.php [L]
+RewriteRule ^api/scoring/retraining/?$ api/scoring_retraining.php [L]
+RewriteRule ^api/driver_profiles/?$ api/driver_profiles.php [L]
 # RewriteRule ^api/ranking/?$ api/ranking.php [L]
 # RewriteRule ^ranking/?$ ranking.php [L]
 
@@ -23,10 +33,19 @@ RewriteRule ^logout/?$ logout.php [L]
 RewriteRule ^participantes/?$ participantes.php [L]
 RewriteRule ^participantes/([0-9]+)/?$ conductor.php?id=$1 [L,QSA]
 RewriteRule ^estadisticas/?$ estadisticas.php [L]
-RewriteRule ^opciones/?$ opciones.php [L]
+RewriteRule ^opciones/?$ opciones.php [L]
+RewriteRule ^perfil/?$ perfil.php [L]
 RewriteRule ^sesion/([^/]+)/?$ sesion.php?id=$1 [L,QSA]
 
-# Bloquear acceso a archivos ocultos
-RewriteRule ^\. - [F,L]
+# Bloquear acceso a archivos ocultos
+RewriteRule ^\. - [F,L]
+
+# Cabeceras de seguridad
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    # Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
 
 

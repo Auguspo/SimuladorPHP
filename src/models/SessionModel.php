@@ -6,10 +6,40 @@ use PDO;
 
 class SessionModel extends BaseModel
 {
-    public function getLatest(int $limit = 500): array
+    public function getLatest(int $page = 1, int $limit = 50, ?string $search = null): array
     {
-        $statement = $this->pdo->prepare(
-            'SELECT
+        if ($page < 1) {
+            $page = 1;
+        }
+        if ($limit < 1) {
+            $limit = 50;
+        }
+        if ($limit > 100) {
+            $limit = 100;
+        }
+
+        $offset = ($page - 1) * $limit;
+
+        $where = 'WHERE p.deleted = \'N\'';
+        $params = [];
+
+        if ($search !== null && $search !== '') {
+            $where .= ' AND (p.name LIKE :search OR p.dni LIKE :search OR CAST(s.id AS CHAR) LIKE :search)';
+            $params[':search'] = '%' . $search . '%';
+        }
+
+        // Contar total
+        $countSql = "SELECT COUNT(*) FROM sessions s JOIN participants p ON p.id = s.participant_id {$where}";
+        $countStmt = $this->pdo->prepare($countSql);
+        foreach ($params as $key => $val) {
+            $countStmt->bindValue($key, $val, PDO::PARAM_STR);
+        }
+        $countStmt->execute();
+        $total = (int) $countStmt->fetchColumn();
+
+        // Datos paginados
+        $sql = "
+            SELECT
                  s.id,
                  s.external_id,
                  s.tested_at,
@@ -21,21 +51,30 @@ class SessionModel extends BaseModel
                  cm.count AS clutch_count,
                  cm.total_time_s AS clutch_total_time_s,
                  ss.totalScore AS instructor_score,
+                 ss.perfil_asignado,
+                 ss.nivel_riesgo,
+                 ss.estado_certificacion,
+                 ss.requiere_reentrenamiento,
                  (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count,
                  (SELECT SUM(time_ms) FROM session_events se WHERE se.session_id = s.id) AS total_reaction_ms
-             FROM sessions s
-             JOIN participants p ON p.id = s.participant_id
-             LEFT JOIN clutch_metrics cm ON cm.session_id = s.id
-             LEFT JOIN session_scorings ss ON s.id = ss.session_id
-             WHERE p.deleted = \'N\'
-             ORDER BY s.tested_at DESC, s.id DESC
-             LIMIT :limit'
-        );
+            FROM sessions s
+            JOIN participants p ON p.id = s.participant_id
+            LEFT JOIN clutch_metrics cm ON cm.session_id = s.id
+            LEFT JOIN session_scorings ss ON s.id = ss.session_id
+            {$where}
+            ORDER BY s.tested_at DESC, s.id DESC
+            LIMIT :limit OFFSET :offset
+        ";
 
+        $statement = $this->pdo->prepare($sql);
         $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        foreach ($params as $key => $val) {
+            $statement->bindValue($key, $val, PDO::PARAM_STR);
+        }
         $statement->execute();
-        $sessions = [];
 
+        $sessions = [];
         while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
             $sessions[] = [
                 'id' => (int) $row['id'],
@@ -47,6 +86,10 @@ class SessionModel extends BaseModel
                 'participant_weight_kg' => $row['participant_weight_kg'] !== null ? (float) $row['participant_weight_kg'] : null,
                 'participant_comment' => $row['participant_comment'],
                 'instructor_score' => $row['instructor_score'] !== null ? (int) $row['instructor_score'] : null,
+                'perfil_asignado' => $row['perfil_asignado'],
+                'nivel_riesgo' => $row['nivel_riesgo'],
+                'estado_certificacion' => $row['estado_certificacion'],
+                'requiere_reentrenamiento' => !empty($row['requiere_reentrenamiento']),
                 'clutch_count' => $row['clutch_count'] !== null ? (int) $row['clutch_count'] : null,
                 'clutch_total_time_s' => $row['clutch_total_time_s'] !== null ? (float) $row['clutch_total_time_s'] : null,
                 'events_count' => (int) $row['events_count'],
@@ -54,13 +97,19 @@ class SessionModel extends BaseModel
             ];
         }
 
-        return $sessions;
+        return [
+            'data' => $sessions,
+            'total' => $total,
+            'page' => $page,
+            'limit' => $limit,
+            'totalPages' => max(1, (int) ceil($total / $limit)),
+        ];
     }
 
     public function getByIdOrExternal(string $sessionId): ?array
     {
         $stmt = $this->pdo->prepare("
-            SELECT s.id, s.external_id, s.tested_at, s.participant_age, s.participant_weight_kg, s.participant_comment,
+            SELECT s.id, s.external_id, s.original_session_id, s.tested_at, s.participant_age, s.participant_weight_kg, s.participant_comment,
                    ss.totalScore AS instructor_score,
                    p.name AS participant_name, p.dni AS participant_dni,
                    c.count AS clutch_count, c.total_time_s AS clutch_total_time_s
@@ -83,6 +132,7 @@ class SessionModel extends BaseModel
         return [
             'id' => (int) $session['id'],
             'external_id' => $session['external_id'],
+            'original_session_id' => $session['original_session_id'] !== null ? (int) $session['original_session_id'] : null,
             'tested_at' => $session['tested_at'],
             'participant_name' => $session['participant_name'],
             'participant_dni' => $session['participant_dni'],
@@ -136,10 +186,16 @@ class SessionModel extends BaseModel
     {
         $stmt = $this->pdo->prepare("
             SELECT s.id, s.external_id, s.tested_at, p.name AS participant_name,
+                   ss.totalScore AS instructor_score,
+                   ss.perfil_asignado,
+                   ss.nivel_riesgo,
+                   ss.estado_certificacion,
+                   ss.requiere_reentrenamiento,
                    (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count,
                    (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id AND se.result = 'ACIERTO') AS aciertos_count
             FROM sessions s
             JOIN participants p ON p.id = s.participant_id
+            LEFT JOIN session_scorings ss ON s.id = ss.session_id
             WHERE s.participant_id = :pid
             ORDER BY s.tested_at DESC
         ");
@@ -152,10 +208,59 @@ class SessionModel extends BaseModel
                 'external_id' => $row['external_id'],
                 'tested_at' => $row['tested_at'],
                 'participant_name' => $row['participant_name'],
+                'instructor_score' => $row['instructor_score'] !== null ? (int) $row['instructor_score'] : null,
+                'perfil_asignado' => $row['perfil_asignado'],
+                'nivel_riesgo' => $row['nivel_riesgo'],
+                'estado_certificacion' => $row['estado_certificacion'],
+                'requiere_reentrenamiento' => !empty($row['requiere_reentrenamiento']),
                 'events_count' => (int) $row['events_count'],
                 'aciertos_count' => (int) $row['aciertos_count']
             ];
         }
         return $sessions;
+    }
+
+    public function getOriginalSession(int $sessionId): ?array
+    {
+        $session = $this->getByIdOrExternal((string) $sessionId);
+        if (!$session || empty($session['original_session_id'])) {
+            return null;
+        }
+
+        return $this->getByIdOrExternal((string) $session['original_session_id']);
+    }
+
+    public function getRetrainingCandidates(int $participantId, int $excludeSessionId, string $testedAt): array
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT s.id, s.external_id, s.tested_at, s.original_session_id,
+                   ss.totalScore, ss.perfil_asignado, ss.nivel_riesgo, ss.estado_certificacion,
+                   ss.requiere_reentrenamiento, ss.reentrenamiento_completado
+            FROM sessions s
+            LEFT JOIN session_scorings ss ON s.id = ss.session_id
+            WHERE s.participant_id = :pid
+              AND s.id != :sid
+              AND s.tested_at > :tested_at
+            ORDER BY s.tested_at ASC
+        ");
+        $stmt->execute([
+            ':pid' => $participantId,
+            ':sid' => $excludeSessionId,
+            ':tested_at' => $testedAt,
+        ]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        return array_map(fn($r) => [
+            'id' => (int) $r['id'],
+            'external_id' => $r['external_id'],
+            'tested_at' => $r['tested_at'],
+            'original_session_id' => $r['original_session_id'] !== null ? (int) $r['original_session_id'] : null,
+            'totalScore' => $r['totalScore'] !== null ? (int) $r['totalScore'] : null,
+            'perfil_asignado' => $r['perfil_asignado'],
+            'nivel_riesgo' => $r['nivel_riesgo'],
+            'estado_certificacion' => $r['estado_certificacion'],
+            'requiere_reentrenamiento' => !empty($r['requiere_reentrenamiento']),
+            'reentrenamiento_completado' => !empty($r['reentrenamiento_completado']),
+        ], $rows);
     }
 }
