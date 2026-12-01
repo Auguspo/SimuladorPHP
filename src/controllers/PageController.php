@@ -33,8 +33,13 @@ class PageController
         $this->render('conductor');
     }
 
-    public function sesion(int $sessionId = 0): void
+    public function sesion(int $sessionId = 0, string $ver = ''): void
     {
+        if ($ver === 'perfil') {
+            $this->perfil();
+            return;
+        }
+
         $this->render('sesion', ['session_id' => $sessionId]);
     }
 
