@@ -36,7 +36,7 @@ class PageController
     public function sesion(int $sessionId = 0, string $ver = ''): void
     {
         if ($ver === 'perfil') {
-            $this->perfil();
+            $this->perfil($sessionId);
             return;
         }
 
@@ -48,9 +48,8 @@ class PageController
         $this->render('ranking');
     }
 
-    public function perfil(): void
+    public function perfil(int $sessionId = 0): void
     {
-        $sessionId = isset($_GET['session_id']) ? (int)$_GET['session_id'] : 0;
         $scoring = null;
         $profile = null;
         $session = null;
