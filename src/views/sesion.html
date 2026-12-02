@@ -88,25 +88,18 @@ $userRole = $_SESSION['role'] ?? 'visualizador';
         <form id="scoringForm" onsubmit="submitScoring(event)">
             <input type="hidden" id="scoringSessionId">
             
+            <div id="scoringSuggestion" style="display: none; background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.3); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.85rem;"></div>
             <div style="overflow-x: auto;">
                 <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem; text-align: center;">
-                    <thead>
-                        <tr style="border-bottom: 2px solid var(--border);">
-                            <th style="padding: 0.5rem; text-align: left; width: 40%;">Preguntas</th>
-                            <th style="padding: 0.5rem; width: 10%; border-left: 1px solid rgba(255,255,255,0.1);">Muy malo</th>
-                            <th style="padding: 0.5rem; width: 10%; border-left: 1px solid rgba(255,255,255,0.1);">Malo</th>
-                            <th style="padding: 0.5rem; width: 10%; border-left: 1px solid rgba(255,255,255,0.1);">Regular</th>
-                            <th style="padding: 0.5rem; width: 10%; border-left: 1px solid rgba(255,255,255,0.1);">Bueno</th>
-                            <th style="padding: 0.5rem; width: 10%; border-left: 1px solid rgba(255,255,255,0.1);">Muy bueno</th>
-                            <th style="padding: 0.5rem; width: 10%; border-left: 1px solid rgba(255,255,255,0.1);">Puntaje</th>
-                        </tr>
+                    <thead id="scoringTableHead">
+                        <!-- Generado por JS según la escala configurada -->
                     </thead>
                     <tbody id="scoringTableBody">
                         <!-- Generado por JS -->
                     </tbody>
                     <tfoot>
                         <tr style="border-top: 2px solid var(--border);">
-                            <td colspan="6" style="text-align: right; padding: 1rem; font-weight: bold; font-size: 1rem;">TOTAL:</td>
+                            <td colspan="6" id="scoringTotalLabel" style="text-align: right; padding: 1rem; font-weight: bold; font-size: 1rem;">TOTAL:</td>
                             <td style="color: var(--primary); font-weight: bold; font-size: 1.25rem;" id="scoringTotal">0</td>
                         </tr>
                     </tfoot>

@@ -18,7 +18,7 @@ if (!$session) {
 }
 
 $scoringModel = new ScoringModel();
-$scoring = $scoringModel->getBySessionId((int)$sessionId);
+$scoring = $scoringModel->getBySessionId((int) $session['id']);
 
 if (!$scoring) {
     header("Location: /sesion/$sessionId?error=true&msj=" . urlencode("Faltan completar datos para exportar"));
@@ -32,19 +32,15 @@ header("Content-Disposition: attachment; filename=\"$filename\"");
 header("Pragma: no-cache");
 header("Expires: 0");
 
-$questions = [
-    'tiempoReaccionFrenadas' => 'Tiempo de reacción ante frenadas',
-    'usoSistemaActivoPasivo' => 'Uso de sistema activo y pasivo',
-    'frenadoAceleracionProgresiva' => 'Frenado y aceleración progresiva',
-    'respetoSenalesViales' => 'Respeto de señales viales',
-    'usoSenalizacionLuminaria' => 'Uso de señalización luminaria',
-    'tomaDecisionesSeguras' => 'Toma de decisiones seguras',
-    'evitacionManiobrasPeligrosas' => 'Evitación de maniobras peligrosas o temerarias',
-    'velocidadAdecuadaContexto' => 'Velocidad adecuada al contexto',
-    'conduccionSuavePredecible' => 'Conducción suave y predecible',
-    'maniobrasEvasivasSeguras' => 'Maniobras evasivas seguras',
-    'evaluacionCorrectaSalidasRiesgo' => 'Evaluación correcta de salidas de riesgo'
-];
+// Aptitudes configuradas (driver_criteria): las puntuadas en esta sesión y,
+// si la sesión no tiene puntajes por aptitud, las activas.
+$values = $scoring['values'] ?? [];
+$questions = [];
+foreach ((new App\Models\DriverProfileModel())->getCriteria(false) as $criterion) {
+    if (array_key_exists($criterion['clave'], $values) || (empty($values) && (int) $criterion['activo'] === 1)) {
+        $questions[$criterion['clave']] = $criterion['nombre'];
+    }
+}
 
 echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
 echo '<head><meta charset="UTF-8"></head>';
@@ -92,7 +88,7 @@ echo '</tr>';
 
 // TABLE ROWS
 foreach ($questions as $key => $label) {
-    $val = $scoring[$key] ?? 0;
+    $val = (int) ($values[$key] ?? 0);
     echo '<tr>';
     echo '<td colspan="2" style="padding: 10px; font-weight: bold; text-align: center; border-bottom: none;">' . htmlspecialchars($label) . '</td>';
     
@@ -126,6 +122,15 @@ echo '<tr><td colspan="8"></td></tr>';
 echo '<tr>';
 echo '<td colspan="8"></td>';
 echo '<td style="background-color: #374151; color: white; font-weight: bold; text-align: center; padding: 5px; border: 1px solid black;">' . $totalScore . '</td>';
+echo '</tr>';
+
+// Perfil asignado automáticamente según los rangos configurados
+echo '<tr><td colspan="8"></td></tr>';
+echo '<tr>';
+echo '<td colspan="2" style="background-color: #4b5563; color: white; font-weight: bold; padding: 5px; text-align: right;">Perfil:</td>';
+echo '<td colspan="3" style="border: 1px solid black; padding: 5px;">' . htmlspecialchars((string) ($scoring['perfil_asignado'] ?? '-')) . '</td>';
+echo '<td colspan="1" style="background-color: #4b5563; color: white; font-weight: bold; padding: 5px; text-align: right;">Estado:</td>';
+echo '<td colspan="3" style="border: 1px solid black; padding: 5px;">' . htmlspecialchars((string) ($scoring['estado_certificacion'] ?? '-')) . '</td>';
 echo '</tr>';
 
 echo '</table>';

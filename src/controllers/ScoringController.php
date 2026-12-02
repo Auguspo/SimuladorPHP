@@ -2,6 +2,8 @@
 
 namespace App\Controllers;
 
+use App\Models\DriverProfileModel;
+use App\Models\RetrainingChecklistModel;
 use App\Models\ScoringModel;
 use App\Models\SessionModel;
 use Throwable;
@@ -9,15 +11,6 @@ use Throwable;
 class ScoringController extends ApiController
 {
     private const EDIT_ROLES = ['instructor', 'master', 'admin'];
-
-    /** Aptitudes críticas que deben estar aprobadas para dar el reentrenamiento por aprobado. */
-    private const CRITICAL_CHECKLIST = [
-        'crit_cinturon' => 'Cinturón de seguridad',
-        'crit_tiempo_reaccion' => 'Tiempo de reacción ante frenadas',
-        'crit_distancia_seguimiento' => 'Distancia de seguimiento segura',
-        'crit_senales_prioridad' => 'Respeto de señales de prioridad',
-        'crit_conductas_temerarias' => 'Erradicación de conductas temerarias',
-    ];
 
     private ScoringModel $scoringModel;
     private SessionModel $sessionModel;
@@ -49,7 +42,21 @@ class ScoringController extends ApiController
         try {
             $scoring = $this->scoringModel->getBySessionId($sessionId);
             $profile = $this->scoringModel->getProfileBySessionId($sessionId);
-            $this->jsonResponse(200, ['ok' => true, 'scoring' => $scoring, 'profile' => $profile]);
+            // Aptitudes activas configuradas; el formulario usa la clave como nombre del campo.
+            $criteria = array_map(fn($c) => [
+                'id' => $c['clave'],
+                'label' => $c['nombre'],
+                'descripcion' => $c['descripcion'] ?? null,
+                'orden' => (int) $c['orden'],
+            ], (new DriverProfileModel())->getCriteria());
+            $this->jsonResponse(200, [
+                'ok' => true,
+                'scoring' => $scoring !== null ? ($scoring['values'] + ['totalScore' => (int) $scoring['totalScore']]) : null,
+                'profile' => $profile,
+                'criteria' => $criteria,
+                'scale' => $this->scoringModel->getScale(),
+                'suggestion' => $this->scoringModel->suggestReaction($sessionId),
+            ]);
         } catch (Throwable $e) {
             error_log($e->getMessage());
             $this->jsonResponse(500, ['ok' => false, 'error' => 'Internal Server Error']);
@@ -74,11 +81,24 @@ class ScoringController extends ApiController
 
         $sessionId = (int) $session['id'];
 
+        $totalScore = $this->scoringModel->computeTotalFromData($data);
+        if ($totalScore === null) {
+            $scale = $this->scoringModel->getScale();
+            $this->jsonResponse(422, [
+                'ok' => false,
+                'error' => sprintf(
+                    'Cada una de las %d aptitudes debe puntuarse entre %d y %d (total %d a %d).',
+                    $scale['criterios'], $scale['valor_min'], $scale['valor_max'], $scale['total_min'], $scale['total_max']
+                ),
+            ]);
+        }
+        $data['totalScore'] = $totalScore;
+
         try {
             // El vínculo con una sesión original se gestiona solo en saveRetraining
             // (con validación de participante y fecha).
             $this->scoringModel->saveScoring($sessionId, $data);
-            $profile = $this->scoringModel->computeProfile((int)($data['totalScore'] ?? 0));
+            $profile = $this->scoringModel->computeProfile($totalScore);
             $this->jsonResponse(200, ['ok' => true, 'message' => 'Scoring saved successfully', 'profile' => $profile]);
         } catch (Throwable $e) {
             error_log($e->getMessage());
@@ -106,15 +126,35 @@ class ScoringController extends ApiController
         $completed = !empty($data['completed']);
         $retrainingSessionId = !empty($data['retraining_session_id']) ? (int) $data['retraining_session_id'] : null;
 
-        if ($this->scoringModel->getBySessionId($sessionId) === null) {
+        $instructorName = trim((string) ($data['instructor_name'] ?? ''));
+        $evaluatedAt = trim((string) ($data['evaluated_at'] ?? ''));
+        $checklist = is_array($data['checklist'] ?? null) ? $data['checklist'] : [];
+
+        if ($instructorName === '') {
+            $this->jsonResponse(400, ['ok' => false, 'error' => 'El instructor evaluador es obligatorio']);
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $evaluatedAt);
+        if (!$date || $date->format('Y-m-d') !== $evaluatedAt) {
+            $this->jsonResponse(400, ['ok' => false, 'error' => 'La fecha de reevaluación es inválida']);
+        }
+
+        $currentScoring = $this->scoringModel->getBySessionId($sessionId);
+        if ($currentScoring === null) {
             $this->jsonResponse(409, ['ok' => false, 'error' => 'La sesión no tiene un scoring registrado.']);
         }
+        if (empty($currentScoring['requiere_reentrenamiento'])) {
+            $this->jsonResponse(409, ['ok' => false, 'error' => 'El perfil de esta sesión no requiere reentrenamiento.']);
+        }
+
+        // Solo se guardan claves conocidas del checklist configurado, como booleanos.
+        $knownKeys = array_keys((new RetrainingChecklistModel())->getLabels());
+        $checklist = array_map(fn($v) => !empty($v), array_intersect_key($checklist, array_flip($knownKeys)));
 
         // Para aprobar, todas las aptitudes críticas deben estar marcadas.
         if ($completed) {
-            $checklist = is_array($data['checklist'] ?? null) ? $data['checklist'] : [];
             $missing = [];
-            foreach (self::CRITICAL_CHECKLIST as $key => $label) {
+            foreach ((new RetrainingChecklistModel())->getCritical() as $key => $label) {
                 if (empty($checklist[$key])) {
                     $missing[] = $label;
                 }
@@ -160,7 +200,11 @@ class ScoringController extends ApiController
         }
 
         try {
-            if (!$this->scoringModel->saveRetrainingResult($sessionId, $completed)) {
+            if (!$this->scoringModel->saveRetrainingResult($sessionId, $completed, [
+                'instructor_name' => $instructorName,
+                'evaluated_at' => $evaluatedAt,
+                'checklist' => $checklist,
+            ])) {
                 $this->jsonResponse(409, ['ok' => false, 'error' => 'No se pudo actualizar el reentrenamiento']);
             }
 

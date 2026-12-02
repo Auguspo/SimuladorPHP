@@ -97,7 +97,7 @@ function renderSession(session, deletedFilter) {
                     <td data-label="Estímulo">${escapeHtml(event.stimulus)}</td>
                     <td data-label="Tracción">${tractionField}</td>
                     <td data-label="Resultado">
-                        <span class="badge" style="background: ${event.result === 'ACIERTO' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; color: ${event.result === 'ACIERTO' ? 'var(--success)' : 'var(--danger)'}; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 600;">
+                        <span class="badge" style="background: ${event.result === 'ACIERTO' ? 'rgba(16, 185, 129, 0.1)' : (event.result === 'TIMEOUT' ? 'rgba(250, 204, 21, 0.1)' : 'rgba(239, 68, 68, 0.1)')}; color: ${event.result === 'ACIERTO' ? 'var(--success)' : (event.result === 'TIMEOUT' ? '#facc15' : 'var(--danger)')}; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 600;">
                             ${escapeHtml(event.result)}
                         </span>
                         ${isDeleted ? '<span class="badge badge-blocked" style="margin-left: 0.5rem;">BORRADO</span>' : ''}
@@ -157,7 +157,7 @@ function renderSession(session, deletedFilter) {
                     <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">Puntaje Sesi&oacute;n</label>
                     <div style="display: flex; align-items: baseline; gap: 0.3rem;">
                         <span style="font-size: 2rem; font-weight: 700; color: ${session.instructor_score !== null ? 'var(--primary)' : 'var(--text-muted)'}; line-height: 1;">${session.instructor_score ?? '-'}</span>
-                        <span style="font-size: 1rem; color: var(--text-main); font-weight: 500;">/ 55</span>
+                        <span style="font-size: 1rem; color: var(--text-main); font-weight: 500;">/ ${session.score_max ?? scoringScale.total_max}</span>
                     </div>
                 </div>
             </div>
@@ -171,6 +171,8 @@ function renderSession(session, deletedFilter) {
                     <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">M&eacute;tricas de Embrague</label>
                     <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${session.clutch_count ?? '-'} acciones</span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">Tiempo total: <span style="color: var(--text-main); font-weight: 500;">${session.clutch_total_time_s !== null ? formatNumberAR(session.clutch_total_time_s, 2) + ' s' : '-'}</span></span>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Tracción de la sesión: <span style="color: var(--text-main); font-weight: 500;">${escapeHtml(session.traction_mode || 'Indefinido')}</span></span>
+                    ${session.clutch_by_mode && Object.keys(session.clutch_by_mode).length ? `<span style="font-size: 0.8rem; color: var(--text-muted);">${Object.entries(session.clutch_by_mode).map(([modo, d]) => `${escapeHtml(modo)}: ${d.count}x / ${formatNumberAR(d.total_time_s, 1)} s`).join(' · ')}</span>` : ''}
                 </div>
             </div>
             
@@ -332,7 +334,9 @@ function escapeHtml(value) {
 
 loadSession();
 
-const scoringQuestions = [
+// Aptitudes y escala por defecto. Al abrir el modal se reemplazan por las
+// configuradas en el servidor (/api/scoring.php devuelve criteria y scale).
+let scoringQuestions = [
     { id: 'tiempoReaccionFrenadas', label: 'Tiempo de reacción ante frenadas' },
     { id: 'usoSistemaActivoPasivo', label: 'Uso de sistema activo y pasivo' },
     { id: 'frenadoAceleracionProgresiva', label: 'Frenado y aceleración progresiva' },
@@ -345,26 +349,38 @@ const scoringQuestions = [
     { id: 'maniobrasEvasivasSeguras', label: 'Maniobras evasivas seguras' },
     { id: 'evaluacionCorrectaSalidasRiesgo', label: 'Evaluación correcta de salidas de riesgo' }
 ];
+let scoringScale = { valor_min: 1, valor_max: 5, total_min: 11, total_max: 55 };
+const SCORE_LABELS = { 1: 'Muy malo', 2: 'Malo', 3: 'Regular', 4: 'Bueno', 5: 'Muy bueno' };
+
+function scoringValues() {
+    const values = [];
+    for (let v = scoringScale.valor_min; v <= scoringScale.valor_max; v++) values.push(v);
+    return values;
+}
 
 function initScoringModal() {
     const tbody = document.getElementById('scoringTableBody');
     if (!tbody) return;
-    
-    let html = '';
-    scoringQuestions.forEach((q, index) => {
-        const bg = index % 2 === 0 ? 'rgba(0,0,0,0.02)' : 'transparent';
-        html += `
-        <tr style="background: ${index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent'}; border-bottom: 1px solid var(--border);">
-            <td style="padding: 0.75rem; text-align: left; font-weight: 500;">${q.label}</td>
-            <td style="border-left: 1px solid rgba(255,255,255,0.1); text-align: center; vertical-align: middle;"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="1" onchange="updateScoringTotal()" required></td>
-            <td style="border-left: 1px solid rgba(255,255,255,0.1); text-align: center; vertical-align: middle;"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="2" onchange="updateScoringTotal()"></td>
-            <td style="border-left: 1px solid rgba(255,255,255,0.1); text-align: center; vertical-align: middle;"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="3" onchange="updateScoringTotal()"></td>
-            <td style="border-left: 1px solid rgba(255,255,255,0.1); text-align: center; vertical-align: middle;"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="4" onchange="updateScoringTotal()"></td>
-            <td style="border-left: 1px solid rgba(255,255,255,0.1); text-align: center; vertical-align: middle;"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="5" onchange="updateScoringTotal()"></td>
-            <td style="border-left: 1px solid rgba(255,255,255,0.1); font-weight: bold; color: var(--primary); text-align: center; vertical-align: middle;" id="val_${q.id}">0</td>
+    const values = scoringValues();
+    const cell = 'border-left: 1px solid rgba(255,255,255,0.1); text-align: center; vertical-align: middle;';
+
+    const thead = document.getElementById('scoringTableHead');
+    if (thead) {
+        thead.innerHTML = `<tr style="border-bottom: 2px solid var(--border);">
+            <th style="padding: 0.5rem; text-align: left; width: 40%;">Preguntas</th>
+            ${values.map(v => `<th style="padding: 0.5rem; border-left: 1px solid rgba(255,255,255,0.1);">${SCORE_LABELS[v] || v}<br><small style="color: var(--text-muted);">${v}</small></th>`).join('')}
+            <th style="padding: 0.5rem; border-left: 1px solid rgba(255,255,255,0.1);">Puntaje</th>
         </tr>`;
-    });
-    tbody.innerHTML = html;
+    }
+    const totalLabel = document.getElementById('scoringTotalLabel');
+    if (totalLabel) totalLabel.colSpan = values.length + 1;
+
+    tbody.innerHTML = scoringQuestions.map((q, index) => `
+        <tr style="background: ${index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent'}; border-bottom: 1px solid var(--border);">
+            <td style="padding: 0.75rem; text-align: left; font-weight: 500;">${escapeHtml(q.label)}${q.descripcion ? `<div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">${escapeHtml(q.descripcion)}</div>` : ''}<div id="sug_${q.id}" style="font-size: 0.75rem; color: #60a5fa;"></div></td>
+            ${values.map((v, i) => `<td style="${cell}"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="${v}" onchange="updateScoringTotal()" ${i === 0 ? 'required' : ''}></td>`).join('')}
+            <td style="${cell} font-weight: bold; color: var(--primary);" id="val_${q.id}">0</td>
+        </tr>`).join('');
 }
 
 function updateScoringTotal() {
@@ -372,47 +388,71 @@ function updateScoringTotal() {
     scoringQuestions.forEach(q => {
         const selected = document.querySelector(`input[name="${q.id}"]:checked`);
         const val = selected ? parseInt(selected.value) : 0;
-        document.getElementById(`val_${q.id}`).textContent = val;
+        const cell = document.getElementById(`val_${q.id}`);
+        if (cell) cell.textContent = val;
         total += val;
     });
-    document.getElementById('scoringTotal').textContent = total;
+    document.getElementById('scoringTotal').textContent = `${total} / ${scoringScale.total_max}`;
+    document.getElementById('scoringTotal').dataset.total = total;
+}
+
+function renderSuggestion(suggestion, hasSavedScoring) {
+    const box = document.getElementById('scoringSuggestion');
+    if (!box) return;
+    if (!suggestion) { box.style.display = 'none'; return; }
+    const avg = suggestion.promedio_ms !== null ? `${formatNumberAR(suggestion.promedio_ms / 1000, 2)} s` : 'sin aciertos';
+    const sugQ = scoringQuestions.find(q => q.id === suggestion.criterio);
+    box.innerHTML = `<strong>Sugerencia desde el simulador:</strong> "${escapeHtml(sugQ ? sugQ.label : suggestion.criterio)}" = <strong>${suggestion.valor}</strong>
+        (promedio ${avg} en ${suggestion.eventos} estímulos de ${escapeHtml(suggestion.estimulos.join(', '))}; ${suggestion.error_pct}% error/timeout).
+        ${hasSavedScoring ? '' : 'Ya quedó preseleccionada; el instructor puede cambiarla.'}`;
+    box.style.display = 'block';
+    const hint = document.getElementById(`sug_${suggestion.criterio}`);
+    if (hint) hint.textContent = `Sugerido por telemetría: ${suggestion.valor}`;
+    if (!hasSavedScoring) {
+        const radio = document.querySelector(`input[name="${suggestion.criterio}"][value="${suggestion.valor}"]`);
+        if (radio) radio.checked = true;
+    }
 }
 
 async function openScoringModal() {
     if (!currentSessionData) return;
     document.getElementById('scoringSessionId').value = currentSessionData.id;
-    
-    // Check role before allowing edits
+
     const canEdit = (window.CURRENT_USER_ROLE === 'instructor' || window.CURRENT_USER_ROLE === 'admin' || window.CURRENT_USER_ROLE === 'master');
     document.getElementById('btnSaveScoring').style.display = canEdit ? 'inline-flex' : 'none';
-    
-    // Clear current form
+
+    let json = null;
+    try {
+        const res = await fetch(`/api/scoring.php?session_id=${currentSessionData.id}`);
+        json = await res.json();
+    } catch (e) {
+        console.error(e);
+    }
+
+    if (json && json.ok) {
+        if (Array.isArray(json.criteria) && json.criteria.length) scoringQuestions = json.criteria;
+        if (json.scale) scoringScale = json.scale;
+    }
+
+    initScoringModal();
     document.getElementById('scoringForm').reset();
+
+    if (json && json.ok && json.scoring) {
+        scoringQuestions.forEach(q => {
+            const value = json.scoring[q.id];
+            if (value) {
+                const radio = document.querySelector(`input[name="${q.id}"][value="${value}"]`);
+                if (radio) radio.checked = true;
+            }
+        });
+    }
+    renderSuggestion(json ? json.suggestion : null, !!(json && json.scoring));
     updateScoringTotal();
-    
-    // Disable inputs if not allowed
+
     document.querySelectorAll('#scoringTableBody input[type="radio"]').forEach(el => {
         el.disabled = !canEdit;
     });
 
-    try {
-        const res = await fetch(`/api/scoring.php?session_id=${currentSessionData.id}`);
-        const json = await res.json();
-        
-        if (json.ok && json.scoring) {
-            const data = json.scoring;
-            scoringQuestions.forEach(q => {
-                if (data[q.id]) {
-                    const radio = document.querySelector(`input[name="${q.id}"][value="${data[q.id]}"]`);
-                    if (radio) radio.checked = true;
-                }
-            });
-            updateScoringTotal();
-        }
-    } catch (e) {
-        console.error(e);
-    }
-    
     document.getElementById('scoringModal').style.display = 'flex';
 }
 
@@ -430,9 +470,9 @@ async function submitScoring(e) {
     btn.textContent = 'Guardando...';
     
     const payload = {
-    session_id: document.getElementById('scoringSessionId').value,
-    totalScore: document.getElementById('scoringTotal').textContent
-};
+        session_id: document.getElementById('scoringSessionId').value,
+        totalScore: document.getElementById('scoringTotal').dataset.total || 0
+    };
 
     scoringQuestions.forEach(q => {
         const selected = document.querySelector(`input[name="${q.id}"]:checked`);

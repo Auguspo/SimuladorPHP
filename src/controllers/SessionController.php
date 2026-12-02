@@ -4,6 +4,8 @@ namespace App\Controllers;
 
 use App\Models\SessionModel;
 use App\Models\EventModel;
+use App\Models\ClutchModel;
+use App\Models\ScoringModel;
 use Throwable;
 
 class SessionController extends ApiController
@@ -58,11 +60,13 @@ class SessionController extends ApiController
 
             $events = $this->eventModel->getBySession($session['id'], $deletedFilter);
             $session['events'] = $events;
+            $session['clutch_by_mode'] = (new ClutchModel())->getByModeForSession((int) $session['id']);
+            $session['score_max'] = (new ScoringModel())->getScaleForSession((int) $session['id'])['total_max'];
 
             $this->jsonResponse(200, ['ok' => true, 'session' => $session]);
         } catch (Throwable $exception) {
             error_log($exception->getMessage());
-            $this->jsonResponse(500, ['ok' => false, 'error' => $exception->getMessage()]);
+            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error interno al obtener la sesión']);
         }
     }
 
@@ -84,7 +88,7 @@ class SessionController extends ApiController
             $this->jsonResponse(200, ['ok' => true, 'participant_name' => $participantName, 'sessions' => $sessions]);
         } catch (Throwable $exception) {
             error_log($exception->getMessage());
-            $this->jsonResponse(500, ['ok' => false, 'error' => $exception->getMessage()]);
+            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error interno al obtener la sesión']);
         }
     }
 
@@ -126,6 +130,9 @@ class SessionController extends ApiController
                 $this->jsonResponse(400, ['ok' => false, 'error' => 'Missing data']);
             }
 
+            if (!in_array($data['traction_mode'], ['2H', '4H', '4L', 'Indefinido'], true)) {
+                $this->jsonResponse(400, ['ok' => false, 'error' => 'Modo de tracción inválido']);
+            }
             $this->eventModel->updateTraction((int)$data['event_id'], $data['traction_mode']);
             $this->jsonResponse(200, ['ok' => true]);
         } catch (Throwable $exception) {
