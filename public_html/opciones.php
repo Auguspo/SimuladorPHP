@@ -56,6 +56,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             $errorMessage = $result['error'];
         }
+    } elseif ($action === 'update_rules' || $action === 'save_checklist') {
+        $settingsController = new App\Controllers\SettingsController();
+        $result = $action === 'update_rules'
+            ? $settingsController->handleUpdateRules()
+            : $settingsController->handleSaveChecklist();
+        if ($result['ok']) {
+            $successMessage = $result['message'];
+        } else {
+            $errorMessage = $result['error'];
+        }
     } elseif ($action === 'update_settings') {
         $result = $userController->handleUpdateSettings();
         if ($result['ok']) {
@@ -74,13 +84,29 @@ if ($currentUserRole !== 'visualizador') {
 }
 
 $driverProfiles = [];
+$driverCriteria = [];
+$driverCalificaciones = [];
 if ($currentUserRole !== 'visualizador') {
+    $profileModel = new App\Models\DriverProfileModel();
     try {
-        $driverProfiles = (new App\Models\DriverProfileModel())->getAll();
+        $driverProfiles = $profileModel->getAll();
     } catch (Throwable $e) {
-        // Tabla aún no migrada; se muestra vacía hasta ejecutar run_migrations.php
+        // Tabla aún no migrada; se muestra vacía hasta ejecutar las migraciones
         $driverProfiles = [];
     }
+    $driverCriteria = $profileModel->getCriteria();
+    $driverCalificaciones = $profileModel->getCalificaciones();
 }
+
+$rulesData = [];
+if (in_array($currentUserRole, ['master', 'instructor'], true)) {
+    try {
+        $rulesData = (new App\Controllers\SettingsController())->viewData();
+    } catch (Throwable $e) {
+        error_log($e->getMessage());
+    }
+}
+$activeTab = in_array($_POST['action'] ?? '', ['update_rules'], true) ? 'rulesTab'
+    : (($_POST['action'] ?? '') === 'save_checklist' ? 'checklistTab' : (in_array($_GET['tab'] ?? '', ['rulesTab', 'checklistTab', 'profilesTab', 'usersTab'], true) ? $_GET['tab'] : ''));
 
 require_once PROJECT_ROOT . '/src/views/opciones.html';

@@ -243,51 +243,24 @@ class UserController {
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 
+    /** Umbrales vigentes (ahora se leen de system_settings; antes estaban fijos). */
     public function getSettings(): array {
-        return [
-            'fast_threshold_ms' => 300,
-            'slow_threshold_ms' => 450,
-            'max_timeout_ms' => 8000,
-        ];
+        return (new \App\Models\SettingsModel())->all();
     }
 
+    /** Compatibilidad con el formulario viejo de umbrales (action=update_settings). */
     public function handleUpdateSettings(): array {
         $currentUserRole = $_SESSION['role'] ?? 'visualizador';
         if ($currentUserRole === 'visualizador') {
             return ['ok' => false, 'error' => 'No tienes permisos para modificar la configuración del sistema'];
         }
-
-        $fastMs = filter_var($_POST['fast_threshold_ms'] ?? null, FILTER_VALIDATE_INT);
-        $slowMs = filter_var($_POST['slow_threshold_ms'] ?? null, FILTER_VALIDATE_INT);
-        $maxTimeoutMs = 8000; // Máximo fijo de 8 segundos (timeout)
-
-        if ($fastMs === false || $slowMs === false) {
-            return ['ok' => false, 'error' => 'Los límites deben ser números enteros en milisegundos'];
+        $errors = (new \App\Models\SettingsModel())->saveMany([
+            'fast_threshold_ms' => $_POST['fast_threshold_ms'] ?? null,
+            'slow_threshold_ms' => $_POST['slow_threshold_ms'] ?? null,
+        ]);
+        if (!empty($errors)) {
+            return ['ok' => false, 'error' => implode(' ', $errors)];
         }
-
-        if ($fastMs < 0 || $fastMs > $maxTimeoutMs || $slowMs < 0 || $slowMs > $maxTimeoutMs) {
-            return ['ok' => false, 'error' => 'Los límites deben estar en el rango de 0 a 8.000 ms (8 seg)'];
-        }
-
-        // Regla: El límite de acierto (rápido) y de fallo (lento) no pueden ser iguales
-        if ($fastMs === $slowMs) {
-            return ['ok' => false, 'error' => 'El límite de acierto (rápido) y el límite de fallo (lento) no pueden ser iguales.'];
-        }
-
-        if ($fastMs >= $slowMs) {
-            return ['ok' => false, 'error' => 'El límite de acierto (rápido) debe ser menor que el límite de fallo (lento)'];
-        }
-
-        $pdo = db();
-        $stmt = $pdo->prepare(
-            'INSERT INTO system_settings (setting_key, setting_value) VALUES (:key, :val)
-             ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)'
-        );
-
-        $stmt->execute([':key' => 'fast_threshold_ms', ':val' => (string)$fastMs]);
-        $stmt->execute([':key' => 'slow_threshold_ms', ':val' => (string)$slowMs]);
-        $stmt->execute([':key' => 'max_timeout_ms', ':val' => (string)$maxTimeoutMs]);
-
         return ['ok' => true, 'message' => 'Configuración de límites de reacción actualizada correctamente'];
     }
 

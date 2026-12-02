@@ -98,6 +98,9 @@ function openProfileModal(profile = null) {
         methodInput.value = 'PUT';
         document.getElementById('profileNombre').value = profile.nombre || '';
         document.getElementById('profileDescripcion').value = profile.descripcion || '';
+        document.getElementById('profileIntro').value = profile.informe_intro || '';
+        document.getElementById('profileCierre').value = profile.informe_cierre || '';
+        document.getElementById('profilePlan').value = profile.plan_accion || '';
         document.getElementById('profileRangoMin').value = profile.rango_min || '';
         document.getElementById('profileRangoMax').value = profile.rango_max || '';
         document.getElementById('profileOrden').value = profile.orden || 0;
@@ -105,8 +108,19 @@ function openProfileModal(profile = null) {
         document.getElementById('profileEstado').value = profile.estado_certificacion || '';
         document.getElementById('profileReentrenamiento').checked = profile.requiere_reentrenamiento === true || profile.requiere_reentrenamiento === 1 || profile.requiere_reentrenamiento === '1';
         document.getElementById('profileActivo').checked = profile.activo !== false && profile.activo !== 0 && profile.activo !== '0';
+
+        document.querySelectorAll('.profile-item-input').forEach((textarea) => {
+            const criteriaId = textarea.getAttribute('data-criteria-id');
+            textarea.value = (profile.items && profile.items[criteriaId] != null) ? profile.items[criteriaId] : '';
+        });
     } else {
         title.textContent = 'Nuevo Perfil';
+        document.getElementById('profileIntro').value = '';
+        document.getElementById('profileCierre').value = '';
+        document.getElementById('profilePlan').value = '';
+        document.querySelectorAll('.profile-item-input').forEach((textarea) => {
+            textarea.value = '';
+        });
     }
 
     modal.style.display = 'flex';
@@ -127,30 +141,38 @@ async function saveProfile(e) {
     const method = document.getElementById('profileMethod').value || (id ? 'PUT' : 'POST');
     const url = id ? `/api/driver_profiles.php?id=${id}` : '/api/driver_profiles.php';
 
-    const data = {
-        nombre: document.getElementById('profileNombre').value,
-        descripcion: document.getElementById('profileDescripcion').value,
-        rango_min: document.getElementById('profileRangoMin').value,
-        rango_max: document.getElementById('profileRangoMax').value,
-        orden: document.getElementById('profileOrden').value,
-        nivel_riesgo: document.getElementById('profileNivel').value,
-        estado_certificacion: document.getElementById('profileEstado').value,
-        requiere_reentrenamiento: document.getElementById('profileReentrenamiento').checked ? 1 : 0,
-        activo: document.getElementById('profileActivo').checked ? 1 : 0,
-        _method: method,
-    };
+    const data = new URLSearchParams();
+    data.append('nombre', document.getElementById('profileNombre').value);
+    data.append('descripcion', document.getElementById('profileDescripcion').value);
+    data.append('informe_intro', document.getElementById('profileIntro').value);
+    data.append('informe_cierre', document.getElementById('profileCierre').value);
+    data.append('plan_accion', document.getElementById('profilePlan').value);
+    data.append('rango_min', document.getElementById('profileRangoMin').value);
+    data.append('rango_max', document.getElementById('profileRangoMax').value);
+    data.append('orden', document.getElementById('profileOrden').value);
+    data.append('nivel_riesgo', document.getElementById('profileNivel').value);
+    data.append('estado_certificacion', document.getElementById('profileEstado').value);
+    data.append('requiere_reentrenamiento', document.getElementById('profileReentrenamiento').checked ? '1' : '0');
+    data.append('activo', document.getElementById('profileActivo').checked ? '1' : '0');
+    data.append('_method', method);
+
+    document.querySelectorAll('.profile-item-input').forEach((textarea) => {
+        const criteriaId = textarea.getAttribute('data-criteria-id');
+        data.append(`items[${criteriaId}]`, textarea.value);
+    });
 
     try {
         const response = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams(data),
+            body: data,
         });
         const json = await response.json();
         if (json.ok) {
             closeProfileModal();
             showToast('Perfil guardado correctamente.', 'success', 4000);
-            setTimeout(() => location.reload(), 600);
+            if (json.warnings && json.warnings.length) showToast('Atención: ' + json.warnings.join('. '), 'warning', 8000);
+            setTimeout(() => location.reload(), (json.warnings && json.warnings.length) ? 3000 : 600);
         } else {
             showToast(json.error || 'No se pudo guardar el perfil.', 'error', 5000);
         }
@@ -178,7 +200,8 @@ async function deleteProfile(id, name) {
         const json = await response.json();
         if (json.ok) {
             showToast('Perfil eliminado correctamente.', 'success', 4000);
-            setTimeout(() => location.reload(), 600);
+            if (json.warnings && json.warnings.length) showToast('Atención: ' + json.warnings.join('. '), 'warning', 8000);
+            setTimeout(() => location.reload(), (json.warnings && json.warnings.length) ? 3000 : 600);
         } else {
             showToast(json.error || 'No se pudo eliminar el perfil.', 'error', 5000);
         }

@@ -52,6 +52,9 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
             <button type="button" class="tab-btn" onclick="switchTab('usersTab', this)">Gestión de Usuarios (<?= count($allUsersList ?? []) ?>)</button>
             <?php if ($canManageUsers): ?>
             <button type="button" class="tab-btn" onclick="switchTab('profilesTab', this)">Perfiles de Conductor</button>
+            <button type="button" class="tab-btn" data-tab="rulesTab" onclick="switchTab('rulesTab', this)">Aptitudes del Scoring</button>
+            <?php /* Pestaña "Reglas y umbrales" desactivada hasta adaptar el firmware del ESP32. */ ?>
+            <button type="button" class="tab-btn" data-tab="checklistTab" onclick="switchTab('checklistTab', this)">Checklist de reevaluación</button>
             <?php endif; ?>
         <?php endif; ?>
     </div>
@@ -319,6 +322,16 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0.25rem 0 0 0;">
                         Define los rangos de puntaje y recomendaciones de cada perfil. Se asignan automáticamente al guardar el Scoring.
                     </p>
+                    <?php if (!empty($driverCalificaciones)): ?>
+                    <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0.6rem 0 0 0;">
+                        Calificación por puntaje (1–5):
+                        <?php foreach ($driverCalificaciones as $cal): ?>
+                            <span style="display: inline-block; margin-right: 0.5rem; padding: 0.1rem 0.45rem; border-radius: 4px; background: rgba(255,255,255,0.06); color: white;">
+                                <?= (int) $cal['puntaje_min'] ?><?= ((int) $cal['puntaje_min'] !== (int) $cal['puntaje_max']) ? '–' . (int) $cal['puntaje_max'] : '' ?>: <?= htmlspecialchars($cal['nombre']) ?>
+                            </span>
+                        <?php endforeach; ?>
+                    </p>
+                    <?php endif; ?>
                 </div>
                 <button type="button" style="background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0.85rem 1.75rem; font-weight: 700; cursor: pointer; font-size: 0.95rem;" onclick="openProfileModal()">+ Nuevo Perfil</button>
             </div>
@@ -392,7 +405,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
     </div>
 
     <div id="profileModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; align-items: center; justify-content: center;">
-        <div style="background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 2.5rem; min-width: 500px; max-width: 700px; max-height: 90vh; overflow-y: auto;">
+        <div style="background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 2.5rem; min-width: 500px; max-width: 900px; max-height: 90vh; overflow-y: auto;">
             <h3 style="margin: 0 0 1.5rem 0; font-size: 1.25rem; color: white; display: flex; align-items: center; gap: 0.5rem;">
                 <span id="profileModalTitle">Nuevo Perfil</span>
             </h3>
@@ -408,6 +421,22 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                 <div style="margin-bottom: 1.25rem;">
                     <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Descripción (Recomendación)</label>
                     <textarea id="profileDescripcion" name="descripcion" rows="3" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                </div>
+
+                <div style="margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Introducción del Informe</label>
+                    <textarea id="profileIntro" name="informe_intro" rows="3" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                </div>
+
+                <div style="margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Cierre del Informe</label>
+                    <textarea id="profileCierre" name="informe_cierre" rows="2" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                </div>
+
+                <div style="margin-bottom: 1.25rem;">
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Plan de Acción</label>
+                    <textarea id="profilePlan" name="plan_accion" rows="4" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                    <small style="color: var(--text-muted);">Se muestra en el informe cuando el perfil lo requiere.</small>
                 </div>
                 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
@@ -450,6 +479,23 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     <input type="checkbox" id="profileActivo" name="activo" value="1" checked style="width: 18px; height: 18px; cursor: pointer;" />
                     <label for="profileActivo" style="color: white; font-size: 0.9rem; margin: 0; cursor: pointer;">Perfil activo</label>
                 </div>
+
+                <?php if (!empty($driverCriteria)): ?>
+                <div style="margin-bottom: 1.5rem; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 1.25rem;">
+                    <h4 style="margin: 0 0 0.5rem 0; font-size: 1rem; color: white;">Desempeño por criterio</h4>
+                    <p style="color: var(--text-muted); font-size: 0.8rem; margin: 0 0 1rem 0;">
+                        La calificación de cada criterio se calcula automáticamente con el puntaje real de la sesión. Acá se edita el texto de desempeño que muestra el informe.
+                    </p>
+                    <?php foreach ($driverCriteria as $c): ?>
+                        <div style="margin-bottom: 1rem;">
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-main); margin-bottom: 0.4rem; font-weight: 600;">
+                                <?= (int) $c['orden'] ?>. <?= htmlspecialchars($c['nombre']) ?>
+                            </label>
+                            <textarea class="profile-item-input" data-criteria-id="<?= (int) $c['id'] ?>" rows="2" style="width: 100%; padding: 0.75rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <?php endif; ?>
                 
                 <div style="display: flex; gap: 1rem; justify-content: flex-end;">
                     <button type="button" onclick="closeProfileModal()" style="background: transparent; color: var(--text-main); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer;">Cancelar</button>
@@ -460,46 +506,161 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
     </div>
 <?php endif; ?>
 
-    <!-- PESTAÑA 3: LÍMITES DE REACCIÓN -->
-    <!-- <?php if ($canManageUsers): ?>
-    <div id="settingsTab" class="tab-content" style="display: none;">
-        <h3 style="margin-top: 0; color: var(--text-main); font-size: 1.2rem; border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">
-            Configuración de Umbrales de Reacción (0 a 8.000 ms)
-        </h3>
-        <p style="color: var(--text-muted); font-size: 0.875rem;">
-            Define los valores en milisegundos para clasificar el desempeño. El límite máximo de tiempo de espera (timeout) está fijado en 8.000 ms (8 segundos). El límite de acierto y el límite de fallo no pueden ser iguales.
-        </p>
+    <!-- PESTAÑA: APTITUDES DEL SCORING (antes "Reglas y umbrales"; los umbrales de system_settings quedan comentados) -->
+<?php if ($canManageUsers && !empty($rulesData)): ?>
+    <div id="rulesTab" class="tab-content" style="display: none; background: transparent; border: none; padding: 0; box-shadow: none;">
+        <form method="POST" action="/opciones" style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 2rem; margin-top: 1rem;">
+            <input type="hidden" name="action" value="update_rules" />
+            <h2 style="margin: 0; font-size: 1.5rem; color: white;">Aptitudes del Scoring</h2>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0.25rem 0 1.5rem 0;">
+                Escala vigente:
+                <strong style="color: white;"><?= (int) $rulesData['scoringScale']['valor_min'] ?>–<?= (int) $rulesData['scoringScale']['valor_max'] ?> por aptitud × <?= (int) $rulesData['scoringScale']['criterios'] ?> aptitudes = <?= (int) $rulesData['scoringScale']['total_min'] ?>–<?= (int) $rulesData['scoringScale']['total_max'] ?> puntos</strong>.
+            </p>
+            <?php if (!empty($rulesData['coverageGaps'])): ?>
+                <div class="alert alert-error" style="margin-bottom: 1.5rem;">⚠ Hay puntajes sin perfil: <?= htmlspecialchars(implode('; ', $rulesData['coverageGaps'])) ?>. Ajustá los rangos en "Perfiles de Conductor".</div>
+            <?php endif; ?>
 
-        <form method="POST" action="/opciones" style="max-width: 550px; margin-top: 1.5rem;">
-            <input type="hidden" name="action" value="update_settings" />
+            <?php /* REGLAS Y UMBRALES (system_settings) — comentado: requiere cambios en el
+                     firmware del ESP32 antes de poder configurarse desde acá.
+            <?php foreach ($rulesData['settingsGroups'] as $groupName => $defs): ?>
+                <h3 style="margin: 1.5rem 0 1rem 0; font-size: 1.1rem; color: white; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;"><?= htmlspecialchars($groupName) ?></h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+                <?php foreach ($defs as $def): $name = 'settings[' . $def['key'] . ']'; ?>
+                    <div>
+                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; font-weight: 600;"><?= htmlspecialchars($def['label']) ?></label>
+                        <?php if ($def['type'] === 'bool'): ?>
+                            <input type="hidden" name="<?= $name ?>" value="0" />
+                            <label style="display: flex; gap: 0.5rem; align-items: center; color: white;"><input type="checkbox" name="<?= $name ?>" value="1" <?= $def['value'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /> Activado</label>
+                        <?php elseif ($def['type'] === 'criterio'): ?>
+                            <select name="<?= $name ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                                <?php foreach ($def['options'] as $clave => $nombre): ?>
+                                    <option value="<?= htmlspecialchars($clave) ?>" <?= $def['value'] === $clave ? 'selected' : '' ?>><?= htmlspecialchars($nombre) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php elseif ($def['type'] === 'enum'): ?>
+                            <select name="<?= $name ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                                <?php foreach ($def['options'] as $opt): ?>
+                                    <option value="<?= htmlspecialchars($opt) ?>" <?= $def['value'] === $opt ? 'selected' : '' ?>><?= htmlspecialchars($opt) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        <?php elseif ($def['type'] === 'list'): $current = array_map('trim', explode(',', (string) $def['value'])); ?>
+                            <input type="hidden" name="<?= $name ?>[]" value="" />
+                            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem 1rem;">
+                                <?php foreach ($def['options'] as $opt): ?>
+                                    <label style="display: flex; gap: 0.35rem; align-items: center; color: white; font-size: 0.85rem;"><input type="checkbox" name="<?= $name ?>[]" value="<?= htmlspecialchars($opt) ?>" <?= in_array($opt, $current, true) ? 'checked' : '' ?> /> <?= htmlspecialchars($opt) ?></label>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php elseif ($def['type'] === 'int'): ?>
+                            <input type="number" name="<?= $name ?>" value="<?= (int) $def['value'] ?>" min="<?= (int) ($def['min'] ?? 0) ?>" max="<?= (int) ($def['max'] ?? 999999) ?>" required style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        <?php else: ?>
+                            <input type="text" name="<?= $name ?>" value="<?= htmlspecialchars((string) $def['value']) ?>" maxlength="255" required style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+                </div>
+            <?php endforeach; ?>
+            FIN REGLAS Y UMBRALES */ ?>
 
-            <div class="form-group">
-                <label for="fast_threshold_ms">Límite de Acierto / Rápido (&lt; ms)</label>
-                <input type="number" id="fast_threshold_ms" name="fast_threshold_ms" value="<?= (int)($systemSettings['fast_threshold_ms'] ?? 300) ?>" min="0" max="8000" required />
-                <small style="color: var(--text-muted);">Reacciones por debajo de este valor son rápidas (ej. 300 ms).</small>
+            <p style="color: var(--text-muted); font-size: 0.85rem; margin: 0 0 1rem 0;">
+                Cada aptitud activa se puntúa en el Scoring y suma al total. Para agregar una, completá la última fila.
+                Las aptitudes no se borran: se desactivan, así los scorings ya guardados siguen mostrando sus puntajes.
+                Si cambia la cantidad de aptitudes activas cambia el puntaje total: revisá los rangos en "Perfiles de Conductor".
+                El texto de desempeño de cada aptitud por perfil se edita en "Perfiles de Conductor".
+            </p>
+            <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid rgba(255,255,255,0.1); color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem;">
+                        <th style="padding: 0.5rem; width: 70px;">Orden</th>
+                        <th style="padding: 0.5rem; width: 300px;">Aptitud</th>
+                        <th style="padding: 0.5rem;">Descripción / ayuda para el instructor</th>
+                        <th style="padding: 0.5rem; width: 70px; text-align: center;">Activa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php $critRows = $rulesData['allCriteria']; $critRows[] = ['id' => 0, 'nombre' => '', 'descripcion' => '', 'orden' => count($critRows) + 1, 'activo' => 1, 'clave' => '']; ?>
+                <?php foreach ($critRows as $i => $c): $n = 'criterios[' . $i . ']'; $activo = !isset($c['activo']) || $c['activo']; ?>
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);<?= $activo ? '' : ' opacity: 0.5;' ?>">
+                        <td style="padding: 0.4rem;">
+                            <input type="hidden" name="<?= $n ?>[id]" value="<?= (int) $c['id'] ?>" />
+                            <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $c['orden'] ?>" min="0" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        </td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars((string) $c['nombre']) ?>" maxlength="160" placeholder="<?= $c['id'] ? '' : 'Nueva aptitud' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[descripcion]" value="<?= htmlspecialchars((string) ($c['descripcion'] ?? '')) ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
+                        <td style="padding: 0.4rem; text-align: center;">
+                            <input type="hidden" name="<?= $n ?>[activo]" value="0" />
+                            <input type="checkbox" name="<?= $n ?>[activo]" value="1" <?= $activo ? 'checked' : '' ?> style="width: 18px; height: 18px;" />
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
             </div>
 
-            <div class="form-group">
-                <label for="slow_threshold_ms">Límite de Fallo / Lento (&gt; ms)</label>
-                <input type="number" id="slow_threshold_ms" name="slow_threshold_ms" value="<?= (int)($systemSettings['slow_threshold_ms'] ?? 450) ?>" min="0" max="8000" required />
-                <small style="color: var(--text-muted);">Reacciones por encima de este valor se consideran lentas. Debe ser mayor al límite de acierto.</small>
-            </div>
-
-            <div class="form-group">
-                <label>Límite Superior (Timeout del Sistema)</label>
-                <input type="text" value="8.000 ms (8,00 seg)" readonly style="opacity: 0.7; cursor: not-allowed; background: rgba(0,0,0,0.3);" />
-            </div>
-
-            <div style="margin-top: 1.5rem;">
-                <button type="submit" class="btn">Guardar Umbrales de Reacción</button>
+            <div style="margin-top: 2rem; text-align: right;">
+                <button type="submit" style="background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0.85rem 1.75rem; font-weight: 700; cursor: pointer;">Guardar aptitudes</button>
             </div>
         </form>
     </div>
-    <?php endif; ?> -->
+
+    <!-- PESTAÑA: CHECKLIST DE REEVALUACIÓN (retraining_checklist_items) -->
+    <div id="checklistTab" class="tab-content" style="display: none; background: transparent; border: none; padding: 0; box-shadow: none;">
+        <form method="POST" action="/opciones" style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 2rem; margin-top: 1rem;">
+            <input type="hidden" name="action" value="save_checklist" />
+            <h2 style="margin: 0; font-size: 1.5rem; color: white;">Checklist de reevaluación</h2>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0.25rem 0 1.5rem 0;">
+                Aptitudes que el instructor marca luego del reentrenamiento. Para aprobar, todas las <strong style="color: #f87171;">críticas</strong> activas deben estar marcadas.
+                Los ítems no se borran: se desactivan, así los checklists ya guardados siguen mostrando su nombre. Completá la última fila para agregar uno nuevo.
+            </p>
+            <div style="overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
+                <thead>
+                    <tr style="border-bottom: 2px solid rgba(255,255,255,0.1); color: var(--text-muted); text-transform: uppercase; font-size: 0.7rem;">
+                        <th style="padding: 0.5rem; width: 60px;">Orden</th>
+                        <th style="padding: 0.5rem; width: 220px;">Grupo</th>
+                        <th style="padding: 0.5rem; width: 220px;">Aptitud</th>
+                        <th style="padding: 0.5rem;">Descripción</th>
+                        <th style="padding: 0.5rem; width: 70px; text-align: center;">Crítica</th>
+                        <th style="padding: 0.5rem; width: 70px; text-align: center;">Activa</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php $rows = $rulesData['checklistItems']; $rows[] = ['id' => 0, 'clave' => '', 'grupo' => '', 'nombre' => '', 'descripcion' => '', 'critico' => false, 'orden' => count($rows) + 1, 'activo' => true]; ?>
+                <?php foreach ($rows as $i => $it): $n = 'items[' . $i . ']'; ?>
+                    <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);<?= $it['activo'] ? '' : ' opacity: 0.5;' ?>">
+                        <td style="padding: 0.4rem;">
+                            <input type="hidden" name="<?= $n ?>[id]" value="<?= (int) $it['id'] ?>" />
+                            <input type="hidden" name="<?= $n ?>[clave]" value="<?= htmlspecialchars($it['clave']) ?>" />
+                            <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $it['orden'] ?>" min="0" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        </td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[grupo]" value="<?= htmlspecialchars($it['grupo']) ?>" placeholder="<?= $it['id'] ? '' : 'Nuevo: grupo' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars($it['nombre']) ?>" placeholder="<?= $it['id'] ? '' : 'Nuevo: aptitud' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
+                        <td style="padding: 0.4rem;"><textarea name="<?= $n ?>[descripcion]" rows="2" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"><?= htmlspecialchars((string) $it['descripcion']) ?></textarea></td>
+                        <td style="padding: 0.4rem; text-align: center;"><input type="checkbox" name="<?= $n ?>[critico]" value="1" <?= $it['critico'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /></td>
+                        <td style="padding: 0.4rem; text-align: center;"><input type="checkbox" name="<?= $n ?>[activo]" value="1" <?= $it['activo'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            </div>
+            <div style="margin-top: 1.5rem; text-align: right;">
+                <button type="submit" style="background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0.85rem 1.75rem; font-weight: 700; cursor: pointer;">Guardar checklist</button>
+            </div>
+        </form>
+    </div>
+<?php endif; ?>
 
 </div>
 
 <script src="/js/opciones.js?v=<?= time() ?>"></script>
+<?php if (!empty($activeTab)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.querySelector('.tab-btn[data-tab="<?= htmlspecialchars((string) $activeTab) ?>"]');
+    if (btn) switchTab('<?= htmlspecialchars((string) $activeTab) ?>', btn);
+});
+</script>
+<?php endif; ?>
 
 
 <?php if (($_POST['action'] ?? '') === 'update_password'): ?>

@@ -6,12 +6,14 @@ use PDO;
 
 class StatsModel extends BaseModel
 {
+    /** Umbrales configurables (/opciones → Reglas y umbrales). Antes estaban fijos acá. */
     public function getSettings(): array
     {
+        $all = (new SettingsModel())->all();
         return [
-            'fast_threshold_ms' => 300,
-            'slow_threshold_ms' => 450,
-            'max_timeout_ms' => 8000
+            'fast_threshold_ms' => (int) $all['fast_threshold_ms'],
+            'slow_threshold_ms' => (int) $all['slow_threshold_ms'],
+            'max_timeout_ms' => (int) $all['max_timeout_ms'],
         ];
     }
 
