@@ -18,6 +18,20 @@ $perfilAsignado = $profile['perfil_asignado'] ?? ($scoring['perfil_asignado'] ??
 $nivelRiesgo = $profile['nivel_riesgo'] ?? ($scoring['nivel_riesgo'] ?? '-');
 $totalScore = $scoring['totalScore'] ?? 0;
 $descripcionPerfil = $profile['descripcion'] ?? '';
+$report = $report ?? null;
+$retrainingResult = $retrainingResult ?? null;
+$linkedRetraining = $linkedRetraining ?? null;
+
+// Checklist configurable: /opciones → Checklist de reevaluación (tabla retraining_checklist_items).
+$checklistGroups = $checklistGroups ?? [];
+$checklistLabels = $checklistLabels ?? [];
+$criticalKeys = $criticalKeys ?? [];
+$scoreMax = (int) ($scale['total_max'] ?? 55);
+
+$instructorDefault = trim((string) (($_SESSION['first_name'] ?? '') . ' ' . ($_SESSION['last_name'] ?? '')));
+if ($instructorDefault === '') {
+    $instructorDefault = (string) ($_SESSION['name'] ?? '');
+}
 ?>
 
 <div class="card">
@@ -92,7 +106,7 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
                     <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0 0 0.75rem 0;"><?= htmlspecialchars($descripcionPerfil ?: 'Sin descripción configurada.') ?></p>
                     <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
                         <span style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #60a5fa; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
-                            Puntaje: <span style="color: white;"><?= (int)$totalScore ?> / 55</span>
+                            Puntaje: <span style="color: white;"><?= (int)$totalScore ?> / <?= $scoreMax ?></span>
                         </span>
                         <span style="background: rgba(<?= 
                             ($nivelRiesgo === 'muy_bajo' || $nivelRiesgo === 'bajo') ? '52,211,153' : 
@@ -115,6 +129,103 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
                 </div>
             </div>
         </div>
+
+        <!-- Informe de Evaluación por criterio -->
+        <?php if (!empty($report) && !empty($report['rows'])): ?>
+            <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid #60a5fa;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
+                    <h2 style="margin: 0; font-size: 1.35rem; color: white;">📋 Informe de Evaluación</h2>
+                    <span style="background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.3); color: #93c5fd; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
+                        Puntaje: <?= (int) $totalScore ?> / <?= $scoreMax ?>
+                    </span>
+                </div>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Evaluado</label>
+                        <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">DNI / Legajo</label>
+                        <p style="color: white; margin: 0.2rem 0 0 0;"><?= htmlspecialchars($session['participant_dni'] ?? '-') ?></p>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Fecha de Emisión</label>
+                        <p style="color: white; margin: 0.2rem 0 0 0;"><?= htmlspecialchars($session['tested_at'] ?? '-') ?></p>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Perfil Asignado</label>
+                        <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($perfilAsignado) ?></p>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Criterio de Calificación</label>
+                        <p style="color: white; margin: 0.2rem 0 0 0; text-transform: uppercase;"><?= htmlspecialchars($estadoCertificacion) ?></p>
+                    </div>
+                </div>
+
+                <?php if (!empty($report['intro'])): ?>
+                    <p style="color: var(--text-main); line-height: 1.6; margin: 0 0 1.5rem 0;"><?= nl2br(htmlspecialchars($report['intro'])) ?></p>
+                <?php endif; ?>
+
+                <div style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                                <th style="padding: 0.6rem 0.4rem; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; width: 30px;">#</th>
+                                <th style="padding: 0.6rem 0.4rem; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; width: 24%;">Criterio</th>
+                                <th style="padding: 0.6rem 0.4rem; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; width: 70px;">Puntaje</th>
+                                <th style="padding: 0.6rem 0.4rem; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase; width: 160px;">Calificación</th>
+                                <th style="padding: 0.6rem 0.4rem; color: var(--text-muted); font-size: 0.7rem; text-transform: uppercase;">Desempeño</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($report['rows'] as $i => $row): ?>
+                                <?php
+                                    $color = match ($row['nivel'] ?? 'neutral') {
+                                        'ok'     => '#34d399',
+                                        'warn'   => '#facc15',
+                                        'bad'    => '#f87171',
+                                        default  => '#94a3b8',
+                                    };
+                                    $bg = match ($row['nivel'] ?? 'neutral') {
+                                        'ok'     => 'rgba(52,211,153,0.12)',
+                                        'warn'   => 'rgba(250,204,21,0.12)',
+                                        'bad'    => 'rgba(248,113,113,0.12)',
+                                        default  => 'rgba(148,163,184,0.12)',
+                                    };
+                                ?>
+                                <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: top;">
+                                    <td style="padding: 0.75rem 0.4rem; color: var(--text-muted);"><?= $i + 1 ?></td>
+                                    <td style="padding: 0.75rem 0.4rem; color: white; font-weight: 600;"><?= htmlspecialchars($row['criterio']) ?></td>
+                                    <td style="padding: 0.75rem 0.4rem; color: var(--text-main); white-space: nowrap;">
+                                        <?= (int) $row['puntaje'] > 0 ? (int) $row['puntaje'] . ' / 5' : '—' ?>
+                                    </td>
+                                    <td style="padding: 0.75rem 0.4rem;">
+                                        <span style="display: inline-block; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: <?= $color ?>; background: <?= $bg ?>; border: 1px solid <?= $color ?>;">
+                                            <?= $row['calificacion'] ? htmlspecialchars($row['calificacion']) : 'Sin evaluar' ?>
+                                        </span>
+                                    </td>
+                                    <td style="padding: 0.75rem 0.4rem; color: var(--text-main); line-height: 1.5;">
+                                        <?= $row['desempeno'] !== '' ? nl2br(htmlspecialchars($row['desempeno'])) : '—' ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <?php if (!empty($report['cierre'])): ?>
+                    <p style="color: var(--text-main); line-height: 1.6; margin: 1.5rem 0 0 0; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.08);"><?= nl2br(htmlspecialchars($report['cierre'])) ?></p>
+                <?php endif; ?>
+
+                <?php if (!empty($report['plan'])): ?>
+                    <div style="margin-top: 1.5rem; background: rgba(248,113,113,0.06); border: 1px solid rgba(248,113,113,0.2); border-radius: 8px; padding: 1.25rem;">
+                        <h3 style="margin: 0 0 0.75rem 0; font-size: 1rem; color: #f87171;">Plan de Acción</h3>
+                        <div style="color: var(--text-main); line-height: 1.6;"><?= nl2br(htmlspecialchars($report['plan'])) ?></div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
 
         <!-- Selección de Sesión de Reentrenamiento (visible para sesión original o sesión de reentrenamiento) -->
         <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid #3b82f6;">
@@ -146,12 +257,24 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
             <?php endif; ?>
         </div>
 
-        <?php if ($requiereReentrenamiento && !$reentrenamientoCompletado): ?>
+        <?php if ($canManage && $requiereReentrenamiento && !$reentrenamientoCompletado): ?>
             <!-- Checklist de Reentrenamiento -->
             <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(239,68,68,0.2); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid #f87171;">
                 <h2 style="margin: 0 0 1rem 0; font-size: 1.25rem; color: #f87171;">📋 Checklist de Reentrenamiento</h2>
+
+                <?php if (($retrainingResult['dictamen'] ?? '') === 'rechazado'): ?>
+                    <div style="background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); border-radius: 8px; padding: 0.9rem 1rem; margin-bottom: 1.25rem;">
+                        <strong style="color: #f87171;">Último resultado: RECHAZADO.</strong>
+                        <span style="color: var(--text-main); font-size: 0.9rem;">
+                            Reevaluado por <?= htmlspecialchars($retrainingResult['instructor_name'] ?? '-') ?>
+                            el <?= htmlspecialchars($retrainingResult['evaluated_at'] ?? '-') ?>.
+                            El conductor continúa en reentrenamiento; podés volver a evaluarlo.
+                        </span>
+                    </div>
+                <?php endif; ?>
+
                 <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">
-                    El conductor requiere reentrenamiento obligatorio. El instructor debe evaluar cada aptitud crítica. Para otorgar el <strong>APROBADO - COMPETENCIA DEMOSTRADA CON REENTRENAMIENTO</strong>, todas las aptitudes marcadas como <strong>CRÍTICA</strong> deben estar calificadas como "Satisface el Estándar".
+                    El conductor requiere reentrenamiento obligatorio. El instructor debe evaluar cada aptitud crítica. Para otorgar el <strong><?= htmlspecialchars($certAprobado ?? 'APROBADO - COMPETENCIA DEMOSTRADA CON REENTRENAMIENTO') ?></strong>, todas las aptitudes marcadas como <strong>CRÍTICA</strong> deben estar calificadas como "Satisface el Estándar".
                 </p>
 
                 <form id="retrainingForm" onsubmit="return saveRetraining(event)">
@@ -159,125 +282,55 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
                     <input type="hidden" id="retrainingCompleted" name="completed" value="0" />
                     <input type="hidden" id="retrainingSessionId" name="retraining_session_id" value="" />
 
-                    <div style="margin-bottom: 1.5rem;">
-                        <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;">1. Planificación, Entorno y Seguridad Pasiva</h3>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_seguridad_pasiva" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span style="font-weight: 600;">Ajuste ergonómico inicial</span> (asiento, apoyacabezas y espejos antes de encender)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_cinturon" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span style="font-weight: 600; color: #f87171;">[CRÍTICA] Cinturón de seguridad</span> (verificación visual y verbal de todos los ocupantes antes de iniciar la marcha)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_entorno" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Monitoreo predictivo del entorno</span> (lectura visual de largo alcance, 2-3 vehículos adelante)
-                                </label>
-                            </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Nombre del Conductor</label>
+                            <p style="color: white; margin: 0; padding: 0.85rem 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">DNI / Legajo</label>
+                            <p style="color: white; margin: 0; padding: 0.85rem 0;"><?= htmlspecialchars($session['participant_dni'] ?? '-') ?></p>
                         </div>
                     </div>
 
-                    <div style="margin-bottom: 1.5rem;">
-                        <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;">2. Tiempos de Reacción y Gestión del Espacio</h3>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_tiempo_reaccion" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span style="font-weight: 600; color: #f87171;">[CRÍTICA] Tiempo de reacción ante frenadas</span> (respuesta física menor a 0.75 segundos)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_distancia_seguimiento" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span style="font-weight: 600; color: #f87171;">[CRÍTICA] Distancia de seguimiento segura</span> (regla de los 3 segundos)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_conduccion_predecible" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Conducción predecible</span> (chequeo de espejos cada 5-8 segundos)
-                                </label>
-                            </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Instructor Evaluador</label>
+                            <input type="text" id="retrainingInstructor" name="instructor_name" required
+                                   value="<?= htmlspecialchars($retrainingResult['instructor_name'] ?? $instructorDefault) ?>"
+                                   style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Fecha de Reevaluación</label>
+                            <input type="date" id="retrainingDate" name="evaluated_at" required
+                                   value="<?= htmlspecialchars($retrainingResult['evaluated_at'] ?? date('Y-m-d')) ?>"
+                                   style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
                         </div>
                     </div>
 
+                    <?php foreach ($checklistGroups as $grupo => $items): ?>
                     <div style="margin-bottom: 1.5rem;">
-                        <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;">3. Control Técnico del Vehículo</h3>
+                        <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;"><?= htmlspecialchars($grupo) ?></h3>
                         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                            <?php foreach ($items as $item): ?>
                             <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
                                 <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_pedales_progresivo" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Control de pedales progresivo</span> (aceleración suave, frenado milimétrico)
+                                    <input type="checkbox" name="<?= htmlspecialchars($item['clave']) ?>" value="1"
+                                           data-critico="<?= $item['critico'] ? '1' : '0' ?>" data-label="<?= htmlspecialchars($item['nombre']) ?>"
+                                           <?= !empty($retrainingResult['checklist'][$item['clave']]) ? 'checked' : '' ?>
+                                           style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0;" />
+                                    <span>
+                                        <span style="font-weight: 600;<?= $item['critico'] ? ' color: #f87171;' : '' ?>"><?= $item['critico'] ? '[CRÍTICA] ' : '' ?><?= htmlspecialchars($item['nombre']) ?></span>
+                                        <?php if (!empty($item['descripcion'])): ?>
+                                            <span style="color: var(--text-muted);">(<?= htmlspecialchars($item['descripcion']) ?>)</span>
+                                        <?php endif; ?>
+                                    </span>
                                 </label>
                             </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_abs" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Uso correcto de asistencia activa (ABS)</span> (presión constante en frenada de emergencia)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_estabilidad" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Estabilidad de trayectoria</span> (control lineal en deceleración forzada)
-                                </label>
-                            </div>
+                            <?php endforeach; ?>
                         </div>
                     </div>
-
-                    <div style="margin-bottom: 1.5rem;">
-                        <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;">4. Cumplimiento Normativo y Conducta Vial</h3>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_senales_prioridad" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span style="font-weight: 600; color: #f87171;">[CRÍTICA] Respeto de señales de prioridad</span> (PARE total, pasos peatonales, intersecciones)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_velocidad_contextual" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Gestión de velocidad contextual</span> (zona residencial, escolar, curvas)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_conductas_temerarias" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span style="font-weight: 600; color: #f87171;">[CRÍTICA] Erradicación de conductas temerarias</span> (cero tailgating, adelantados indebidos)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_senalizacion_luminaria" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Uso anticipado de señalización luminaria</span> (giros 30m antes, balizas)
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 1.5rem;">
-                        <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main); border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.5rem;">5. Maniobras Evasivas y Rutas de Escape</h3>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_control_imprevistos" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Control de imprevistos</span> (pérdida de adherencia, derrape, sin volantazos)
-                                </label>
-                            </div>
-                            <div style="background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); border-radius: 8px; padding: 1rem;">
-                                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; font-size: 0.85rem; color: white; margin: 0;">
-                                    <input type="checkbox" name="crit_salidas_riesgo" value="1" style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary);" />
-                                    <span>Identificación de salidas de riesgo</span> (banquinas, carriles libres)
-                                </label>
-                            </div>
-                        </div>
-                    </div>
+                    <?php endforeach; ?>
 
                     <!-- Dictamen final -->
                     <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 1.5rem; margin-top: 2rem;">
@@ -307,10 +360,57 @@ $descripcionPerfil = $profile['descripcion'] ?? '';
             <div style="background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.2); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid #34d399;">
                 <h2 style="margin: 0 0 0.5rem 0; font-size: 1.25rem; color: #34d399;">✅ Reentrenamiento Completado</h2>
                 <p style="color: var(--text-muted); margin: 0;">El resultado del reentrenamiento ha sido guardado. Estado actual: <strong style="color: white;"><?= htmlspecialchars($estadoCertificacion) ?></strong></p>
+
+                <?php if (!empty($retrainingResult)): ?>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.25rem 0;">
+                        <div>
+                            <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Instructor Evaluador</label>
+                            <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($retrainingResult['instructor_name'] ?? '-') ?></p>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Fecha de Reevaluación</label>
+                            <p style="color: white; margin: 0.2rem 0 0 0;"><?= htmlspecialchars($retrainingResult['evaluated_at'] ?? '-') ?></p>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Dictamen</label>
+                            <p style="margin: 0.2rem 0 0 0; font-weight: 700; color: <?= ($retrainingResult['dictamen'] ?? '') === 'aprobado' ? '#34d399' : '#f87171' ?>;">
+                                <?= ($retrainingResult['dictamen'] ?? '') === 'aprobado' ? 'APROBADO' : 'RECHAZADO' ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <h3 style="margin: 0 0 0.75rem 0; font-size: 1rem; color: var(--text-main);">Checklist de Reevaluación</h3>
+                    <?php if (!empty($linkedRetraining)): ?>
+                        <p style="margin: 0 0 1rem 0;">
+                            <a href="/sesion/<?= (int) $linkedRetraining['id'] ?>/perfil" class="btn btn-secondary" style="text-decoration: none;">
+                                🔗 Ver sesión de reentrenamiento #<?= (int) $linkedRetraining['id'] ?>
+                            </a>
+                            <span style="color: var(--text-muted); font-size: 0.85rem; margin-left: 0.5rem;">
+                                <?= htmlspecialchars($linkedRetraining['tested_at'] ?? '') ?>
+                                <?php if ($linkedRetraining['totalScore'] !== null): ?>
+                                    · Puntaje <?= (int) $linkedRetraining['totalScore'] ?> / <?= $scoreMax ?>
+                                <?php endif; ?>
+                            </span>
+                        </p>
+                    <?php endif; ?>
+                    <ul style="list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.5rem;">
+                        <?php foreach (($retrainingResult['checklist'] ?? []) as $key => $checked): $label = $checklistLabels[$key] ?? $key; ?>
+                            <li style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--text-main);">
+                                <span><?= !empty($checked) ? '✅' : '❌' ?></span>
+                                <span><?= htmlspecialchars($label) ?></span>
+                                <?php if (in_array($key, $criticalKeys, true)): ?>
+                                    <span style="font-size: 0.7rem; color: #f87171; font-weight: 700;">(crítica)</span>
+                                <?php endif; ?>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php else: ?>
+                    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">No se guardó el detalle del checklist para esta sesión.</p>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
 
-        <?php if ($canManage && $requiereReentrenamiento && !$reentrenamientoCompletado): ?>
+        <?php if (!$canManage && $requiereReentrenamiento && !$reentrenamientoCompletado): ?>
             <div style="background: rgba(239,68,68,0.05); border: 1px solid rgba(239,68,68,0.2); border-radius: 8px; padding: 1rem; margin-top: 1.5rem;">
                 <p style="color: #f87171; font-size: 0.85rem; margin: 0;"><strong>Nota:</strong> Solo usuarios con rol <em>master</em> o <em>instructor</em> pueden guardar el resultado del reentrenamiento.</p>
             </div>
@@ -345,19 +445,31 @@ function saveRetraining(e) {
     const aprobado = dictamenSeleccionado.value === 'aprobado';
     document.getElementById('retrainingCompleted').value = aprobado ? '1' : '0';
 
+    const instructorName = (document.getElementById('retrainingInstructor')?.value || '').trim();
+    const evaluatedAt = document.getElementById('retrainingDate')?.value || '';
+    if (!instructorName) {
+        showToast('Ingresá el instructor evaluador.', 'error', 4000);
+        btn.disabled = false;
+        btn.textContent = originalText;
+        return false;
+    }
+    if (!evaluatedAt) {
+        showToast('Ingresá la fecha de reevaluación.', 'error', 4000);
+        btn.disabled = false;
+        btn.textContent = originalText;
+        return false;
+    }
+
     // Recolectar el checklist completo (las claves deben coincidir con el servidor)
     const checklist = {};
-    form.querySelectorAll('input[type="checkbox"][name^="crit_"]').forEach((cb) => {
+    form.querySelectorAll('input[type="checkbox"][data-critico]').forEach((cb) => {
         checklist[cb.name] = cb.checked ? 1 : 0;
     });
 
-    const criticas = {
-        crit_cinturon: 'Cinturón de seguridad',
-        crit_tiempo_reaccion: 'Tiempo de reacción ante frenadas',
-        crit_distancia_seguimiento: 'Distancia de seguimiento segura',
-        crit_senales_prioridad: 'Respeto de señales de prioridad',
-        crit_conductas_temerarias: 'Erradicación de conductas temerarias'
-    };
+    const criticas = {};
+    form.querySelectorAll('input[type="checkbox"][data-critico="1"]').forEach((cb) => {
+        criticas[cb.name] = cb.dataset.label;
+    });
 
     if (aprobado) {
         const faltantes = Object.entries(criticas)
@@ -382,6 +494,8 @@ function saveRetraining(e) {
             session_id: <?= (int) $sessionId ?>,
             completed: aprobado,
             retraining_session_id: retrainingSessionId ? parseInt(retrainingSessionId) : null,
+            instructor_name: instructorName,
+            evaluated_at: evaluatedAt,
             checklist: checklist
         })
     }).then(async (response) => {
@@ -402,6 +516,16 @@ function saveRetraining(e) {
 
     return false;
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+    const saved = <?= json_encode($retrainingResult['checklist'] ?? []) ?>;
+    if (saved && typeof saved === 'object') {
+        Object.entries(saved).forEach(([key, value]) => {
+            const cb = document.querySelector(`#retrainingForm input[name="${key}"]`);
+            if (cb) cb.checked = String(value) === '1';
+        });
+    }
+});
 
 function cancelRetraining() {
     if (confirm('¿Cancelar el reentrenamiento? Los cambios no guardados se perderán.')) {

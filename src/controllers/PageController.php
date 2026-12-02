@@ -2,6 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Models\DriverProfileModel;
+use App\Models\RetrainingChecklistModel;
+use App\Models\SettingsModel;
 use App\Models\ScoringModel;
 use App\Models\SessionModel;
 
@@ -55,6 +58,9 @@ class PageController
         $session = null;
         $originalSession = null;
         $retrainingCandidates = [];
+        $report = null;
+        $retrainingResult = null;
+        $linkedRetraining = null;
 
         if ($sessionId > 0) {
             $sessionModel = new SessionModel();
@@ -70,6 +76,7 @@ class PageController
 
                 $scoringModel = new ScoringModel();
                 $scoring = $scoringModel->getBySessionId($realSessionId);
+                $retrainingResult = $scoringModel->getRetrainingResult($realSessionId);
 
                 // Recalcular el perfil si los rangos configurables cambiaron.
                 if ($scoring !== null && $scoring['totalScore'] !== null) {
@@ -90,6 +97,7 @@ class PageController
                     }
 
                     $profile = [
+                        'id' => $computed['id'] ?? null,
                         'perfil_asignado' => $scoring['perfil_asignado'] ?? $computed['perfil_asignado'],
                         'nivel_riesgo' => $scoring['nivel_riesgo'] ?? $computed['nivel_riesgo'],
                         'estado_certificacion' => $scoring['estado_certificacion'] ?? $computed['estado_certificacion'],
@@ -108,8 +116,20 @@ class PageController
                         (string) $session['tested_at']
                     );
                 }
+
+                // Si esta sesión es la original, enlazar la sesión de reentrenamiento ya vinculada.
+                if (empty($session['original_session_id'])) {
+                    $linkedRetraining = $sessionModel->getLinkedRetrainingSession($realSessionId);
+                }
             }
         }
+
+        if (!empty($profile['id']) && is_array($scoring)) {
+            $report = (new DriverProfileModel())->getReport((int) $profile['id'], $scoring);
+        }
+
+        $checklistModel = new RetrainingChecklistModel();
+        $critical = $checklistModel->getCritical();
 
         $this->render('perfil', [
             'session_id' => $session['id'] ?? $sessionId,
@@ -117,7 +137,15 @@ class PageController
             'originalSession' => $originalSession,
             'scoring' => $scoring,
             'profile' => $profile,
+            'report' => $report,
+            'retrainingResult' => $retrainingResult,
             'retrainingCandidates' => $retrainingCandidates,
+            'linkedRetraining' => $linkedRetraining,
+            'checklistGroups' => $checklistModel->getGrouped(),
+            'checklistLabels' => $checklistModel->getLabels(),
+            'criticalKeys' => array_keys($critical),
+            'scale' => (new ScoringModel())->getScaleForSession((int) ($session['id'] ?? $sessionId)),
+            'certAprobado' => (string) (new SettingsModel())->get('certificacion_reentrenamiento_aprobado'),
         ]);
     }
 }
