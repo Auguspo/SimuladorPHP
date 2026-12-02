@@ -13,10 +13,11 @@ class RankingController extends ApiController
             $pdo = \db();
             $sql = "
                 SELECT s.id as session_id, p.id as participant_id, p.name as participant_name, 
-                       p.age as participant_age, s.tested_at, sc.totalScore
+                       s.participant_age, s.tested_at, sc.totalScore
                 FROM session_scorings sc
                 JOIN sessions s ON s.id = sc.session_id
                 JOIN participants p ON p.id = s.participant_id
+                WHERE p.deleted = 'N'
                 ORDER BY sc.totalScore DESC, s.tested_at DESC
                 LIMIT 100
             ";

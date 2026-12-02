@@ -6,12 +6,30 @@ use App\Models\ParticipantModel;
 use App\Models\SessionModel;
 use App\Models\EventModel;
 use App\Models\ClutchModel;
+use App\Models\SettingsModel;
 use PDO;
 use DateTimeImmutable;
 use Throwable;
 
 class TelemetryController extends ApiController
 {
+    private function authorizationHeader(): string
+    {
+        $header = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        if ($header !== '' || !function_exists('apache_request_headers')) {
+            return $header;
+        }
+
+        // Apache + PHP-FPM no siempre expone Authorization en $_SERVER.
+        foreach (apache_request_headers() as $name => $value) {
+            if (strcasecmp((string) $name, 'Authorization') === 0) {
+                return (string) $value;
+            }
+        }
+
+        return '';
+    }
+
     private function authorized(string $header): bool
     {
         if ($header === '') return false;
@@ -86,11 +104,41 @@ class TelemetryController extends ApiController
         return $dateTime->format('Y-m-d H:i:s');
     }
 
+    /** Valores de relleno que la web del ESP32 manda cuando el campo está vacío. */
+    private const PLACEHOLDERS = ['(sin nombre)', '(sin dni)', '(sin edad)', '(sin peso)', '(sin comentario)'];
+    private const TRACTION_MODES = ['2H', '4H', '4L', 'Indefinido'];
+    private const VALID_RESULTS = ['ACIERTO', 'ERROR', 'TIMEOUT'];
+    private const VALID_STIMULI = ['Freno (LED)', 'Acelerador (LED)', 'Freno (Bocina)', 'Acelerador (Bocina)', 'Boton 1', 'Boton 2', 'Boton 3', 'Boton 4', '-'];
+
+    private function isPlaceholder(?string $value): bool
+    {
+        return $value === null || in_array(mb_strtolower(trim($value)), self::PLACEHOLDERS, true);
+    }
+
+    /**
+     * Ingesta de una sesión del ESP32 (POST /api/telemetry).
+     *
+     * Contrato (lo que arma subirDatosAlServidor() en ESP32/src/task_wifi.cpp):
+     * {
+     *   "sesion": {
+     *     "id": "6750A1B2C3D4",             // opcional: id del ESP32, evita duplicados
+     *     "fecha": "2026-12-01T10:30:00",
+     *     "fecha_sincronizada": true,        // opcional
+     *     "eventos": { "evento": [ { "numero": 1, "estimulo": "Freno (LED)",
+     *                   "resultado": "ACIERTO|ERROR|TIMEOUT", "tiempo_ms": 420,
+     *                   "modo_traccion": "2H" } ] },   // modo_traccion por evento: opcional
+     *     "embrague": { "conteo": 12, "tiempo_total_s": 8.4,
+     *                   "por_modo": { "2H": {"conteo": 4, "tiempo_s": 2.1}, ... } },  // por_modo opcional
+     *     "conductor": { "nombre": "...", "dni": "...", "edad": 30, "peso": 80.5,
+     *                    "comentario": "...", "modo_traccion": "4H" }
+     *   }
+     * }
+     */
     public function ingest(): void
     {
         $this->requireMethod('POST');
 
-        $authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+        $authHeader = $this->authorizationHeader();
         if (!$this->authorized($authHeader)) {
             $this->jsonResponse(401, ['ok' => false, 'error' => 'Unauthorized']);
         }
@@ -113,15 +161,42 @@ class TelemetryController extends ApiController
             $this->jsonResponse(400, ['ok' => false, 'error' => 'eventos.evento debe ser un array']);
         }
 
+        $settings = new SettingsModel();
         $externalSessionId = $this->generate_external_session_id(20);
+
+        // Id propio del ESP32 (sesion.id). Con él, reenviar la misma sesión no la duplica.
+        $deviceSessionId = $this->optional_string($session, 'id', 64);
+        if ($deviceSessionId !== null && !preg_match('/^[A-Za-z0-9_-]{1,32}$/', $deviceSessionId)) {
+            $this->jsonResponse(400, ['ok' => false, 'error' => 'sesion.id invalido (solo letras, numeros, _ y -, max 32)']);
+        }
+
+        // Fecha: si el ESP32 no sincronizó NTP manda una fecha de 1970; en ese caso
+        // se usa la hora del servidor para no romper los filtros por fecha.
         $testedAt = $this->parse_datetime($this->required_string($session, 'fecha', 19));
+        $dateAdjusted = false;
+        $minYear = (int) $settings->get('ingest_anio_minimo');
+        if ((int) substr($testedAt, 0, 4) < $minYear || (array_key_exists('fecha_sincronizada', $session) && $session['fecha_sincronizada'] === false)) {
+            error_log("Ingesta: fecha {$testedAt} no confiable (ESP32 sin NTP), se usa la hora del servidor");
+            $testedAt = date('Y-m-d H:i:s');
+            $dateAdjusted = true;
+        }
+
         $participantName = $this->required_string($participant, 'nombre', 120);
         $participantDni = $this->required_string($participant, 'dni', 30);
+        if ($this->isPlaceholder($participantName) || $this->isPlaceholder($participantDni)) {
+            $this->jsonResponse(422, ['ok' => false, 'error' => 'Faltan nombre y DNI reales del conductor']);
+        }
+        $participantDni = preg_replace('/[\s.]/', '', $participantDni);
         $participantAge = $this->optional_uint($participant, 'edad', 120);
         $participantWeight = $this->optional_decimal($participant, 'peso', 300);
         $participantComment = $this->optional_string($participant, 'comentario', 65535);
-        $tractionModeSession = $this->optional_string($participant, 'modo_traccion', 20) ?? 'Indefinido';
-        if (!in_array($tractionModeSession, ['2H', '4H', '4L', 'Indefinido'], true)) {
+        if ($this->isPlaceholder($participantComment)) {
+            $participantComment = null;
+        }
+        $tractionModeSession = $this->optional_string($participant, 'modo_traccion', 20)
+            ?? $this->optional_string($session, 'modo_traccion', 20)
+            ?? 'Indefinido';
+        if (!in_array($tractionModeSession, self::TRACTION_MODES, true)) {
             $tractionModeSession = 'Indefinido';
         }
 
@@ -132,17 +207,29 @@ class TelemetryController extends ApiController
             $this->jsonResponse(400, ['ok' => false, 'error' => 'embrague.tiempo_total_s es requerido']);
         }
 
+        $clutchByMode = [];
+        if (isset($clutch['por_modo']) && is_array($clutch['por_modo'])) {
+            foreach ($clutch['por_modo'] as $mode => $values) {
+                if (!in_array($mode, self::TRACTION_MODES, true) || !is_array($values)) {
+                    continue;
+                }
+                $clutchByMode[$mode] = [
+                    'count' => $this->optional_uint($values, 'conteo', 1000000) ?? 0,
+                    'total_time_s' => (float) ($this->optional_decimal($values, 'tiempo_s', 86400) ?? 0),
+                ];
+            }
+        }
+
         $normalizedEvents = [];
         foreach ($events as $event) {
             if (!is_array($event)) $this->jsonResponse(400, ['ok' => false, 'error' => 'Cada evento debe ser un objeto']);
             $result = $this->required_string($event, 'resultado', 20);
-            if (!in_array($result, ['ACIERTO', 'ERROR'], true)) $this->jsonResponse(400, ['ok' => false, 'error' => 'resultado debe ser ACIERTO o ERROR']);
+            if (!in_array($result, self::VALID_RESULTS, true)) $this->jsonResponse(400, ['ok' => false, 'error' => 'resultado debe ser ACIERTO, ERROR o TIMEOUT']);
             $stimulus = $this->required_string($event, 'estimulo', 80);
-            $validStimuli = ['Freno (LED)', 'Acelerador (LED)', 'Freno (Bocina)', 'Acelerador (Bocina)', 'Boton 1', 'Boton 2', 'Boton 3', 'Boton 4', '-'];
-            if (!in_array($stimulus, $validStimuli, true)) $this->jsonResponse(400, ['ok' => false, 'error' => "estimulo invalido: $stimulus"]);
-            
+            if (!in_array($stimulus, self::VALID_STIMULI, true)) $this->jsonResponse(400, ['ok' => false, 'error' => "estimulo invalido: $stimulus"]);
+
             $eventTraction = $this->optional_string($event, 'modo_traccion', 20);
-            if (!in_array($eventTraction, ['2H', '4H', '4L', 'Indefinido'], true)) $eventTraction = $tractionModeSession;
+            if (!in_array($eventTraction, self::TRACTION_MODES, true)) $eventTraction = $tractionModeSession;
 
             $normalizedEvents[] = [
                 'number' => $this->required_uint($event, 'numero', 1000000),
@@ -153,35 +240,84 @@ class TelemetryController extends ApiController
             ];
         }
 
+        $numbers = array_column($normalizedEvents, 'number');
+        if (count($numbers) !== count(array_unique($numbers))) {
+            $this->jsonResponse(400, ['ok' => false, 'error' => 'Hay eventos con numero repetido']);
+        }
+
+        $policy = (string) $settings->get('ingest_politica_duplicados');
+
         $pdo = db(); // Use raw PDO for transaction control across multiple models
         $pdo->beginTransaction();
 
         try {
+            $sessionModel = new SessionModel();
+            $eventModel = new EventModel();
+            $clutchModel = new ClutchModel();
+
+            $existing = $deviceSessionId !== null ? $sessionModel->findByDeviceSessionId($deviceSessionId, true) : null;
+
+            if ($existing !== null && $policy !== 'reemplazar') {
+                // Reenvío de una sesión ya cargada: no se duplica.
+                $pdo->commit();
+                $this->jsonResponse(200, [
+                    'ok' => true,
+                    'duplicate' => true,
+                    'action' => 'ignored',
+                    'session_id' => (int) $existing['id'],
+                    'external_session_id' => $existing['external_id'],
+                    'participant_id' => (int) $existing['participant_id'],
+                    'events_count' => (int) $existing['events_count'],
+                ]);
+            }
+
             $participantModel = new ParticipantModel();
             $participantId = $participantModel->getOrCreate($participantName, $participantDni);
 
-            $sessionModel = new SessionModel();
-            $sessionId = $sessionModel->create($externalSessionId, $participantId, $testedAt, $participantAge, $participantWeight !== null ? (float)$participantWeight : null, $participantComment);
+            if ($existing !== null) {
+                // Política "reemplazar": se actualizan datos, eventos y embrague.
+                // El scoring y el perfil del instructor se conservan.
+                $sessionId = (int) $existing['id'];
+                $externalSessionId = $existing['external_id'];
+                $sessionModel->replaceFromDevice($sessionId, $participantId, $testedAt, $participantAge, $participantWeight !== null ? (float) $participantWeight : null, $participantComment, $tractionModeSession);
+                $eventModel->deleteBySession($sessionId);
+                $clutchModel->deleteBySession($sessionId);
+            } else {
+                $sessionId = $sessionModel->create($externalSessionId, $participantId, $testedAt, $participantAge, $participantWeight !== null ? (float) $participantWeight : null, $participantComment, $tractionModeSession, $deviceSessionId);
+            }
 
-            $eventModel = new EventModel();
             foreach ($normalizedEvents as $ev) {
                 $eventModel->create($sessionId, $ev['number'], $ev['stimulus'], $ev['result'], $ev['time_ms'], $ev['traction_mode']);
             }
 
-            $clutchModel = new ClutchModel();
-            $clutchModel->create($sessionId, $clutchCount, (float)$clutchTotalTime);
+            $clutchModel->create($sessionId, $clutchCount, (float) $clutchTotalTime);
+            foreach ($clutchByMode as $mode => $values) {
+                $clutchModel->createByMode($sessionId, $mode, $values['count'], $values['total_time_s']);
+            }
 
             $pdo->commit();
 
-            $this->jsonResponse(200, [
+            $this->jsonResponse($existing !== null ? 200 : 201, [
                 'ok' => true,
+                'duplicate' => $existing !== null,
+                'action' => $existing !== null ? 'replaced' : 'created',
                 'session_id' => $sessionId,
                 'external_session_id' => $externalSessionId,
                 'participant_id' => $participantId,
                 'events_count' => count($normalizedEvents),
+                'date_adjusted' => $dateAdjusted,
             ]);
         } catch (Throwable $e) {
-            $pdo->rollBack();
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            // Dos envíos simultáneos de la misma sesión: el índice único frena el segundo.
+            if ($deviceSessionId !== null && (string) $e->getCode() === '23000') {
+                $dup = (new SessionModel())->findByDeviceSessionId($deviceSessionId);
+                if ($dup !== null) {
+                    $this->jsonResponse(200, ['ok' => true, 'duplicate' => true, 'action' => 'ignored', 'session_id' => (int) $dup['id']]);
+                }
+            }
             error_log($e->getMessage());
             $this->jsonResponse(500, ['ok' => false, 'error' => 'Internal Server Error']);
         }

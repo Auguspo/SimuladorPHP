@@ -67,7 +67,7 @@ class ParticipantModel extends BaseModel
         $statement = $this->pdo->prepare(
             'INSERT INTO participants (name, dni)
              VALUES (:name, :dni)
-             ON DUPLICATE KEY UPDATE name = VALUES(name), id = LAST_INSERT_ID(id)'
+             ON DUPLICATE KEY UPDATE name = VALUES(name), deleted = \'N\', id = LAST_INSERT_ID(id)'
         );
         $statement->execute([
             ':name' => $name,

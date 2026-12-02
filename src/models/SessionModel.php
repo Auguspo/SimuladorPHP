@@ -113,7 +113,7 @@ class SessionModel extends BaseModel
     public function getByIdOrExternal(string $sessionId): ?array
     {
         $stmt = $this->pdo->prepare("
-            SELECT s.id, s.external_id, s.original_session_id, s.participant_id, s.tested_at, s.participant_age, s.participant_weight_kg, s.participant_comment,
+            SELECT s.id, s.external_id, s.device_session_id, s.traction_mode, s.original_session_id, s.participant_id, s.tested_at, s.participant_age, s.participant_weight_kg, s.participant_comment,
                    ss.totalScore AS instructor_score,
                    p.name AS participant_name, p.dni AS participant_dni,
                    c.count AS clutch_count, c.total_time_s AS clutch_total_time_s
@@ -136,6 +136,8 @@ class SessionModel extends BaseModel
         return [
             'id' => (int) $session['id'],
             'external_id' => $session['external_id'],
+            'device_session_id' => $session['device_session_id'] ?? null,
+            'traction_mode' => $session['traction_mode'] ?? 'Indefinido',
             'original_session_id' => $session['original_session_id'] !== null ? (int) $session['original_session_id'] : null,
             'participant_id' => $session['participant_id'] !== null ? (int) $session['participant_id'] : null,
             'tested_at' => $session['tested_at'],
@@ -150,24 +152,55 @@ class SessionModel extends BaseModel
         ];
     }
 
-    public function create(string $externalId, int $participantId, string $testedAt, ?int $age, ?float $weight, ?string $comment): int
+    public function create(string $externalId, int $participantId, string $testedAt, ?int $age, ?float $weight, ?string $comment, string $tractionMode = 'Indefinido', ?string $deviceSessionId = null): int
     {
+        // Antes traction_mode no se guardaba y toda sesión quedaba en 'Indefinido'.
         $statement = $this->pdo->prepare(
             'INSERT INTO sessions (
-                 external_id, participant_id, tested_at, participant_age, participant_weight_kg, participant_comment
+                 external_id, device_session_id, participant_id, tested_at, participant_age, participant_weight_kg, participant_comment, traction_mode
              ) VALUES (
-                 :external_id, :participant_id, :tested_at, :participant_age, :participant_weight_kg, :participant_comment
+                 :external_id, :device_session_id, :participant_id, :tested_at, :participant_age, :participant_weight_kg, :participant_comment, :traction_mode
              )'
         );
         $statement->execute([
             ':external_id' => $externalId,
+            ':device_session_id' => $deviceSessionId,
             ':participant_id' => $participantId,
             ':tested_at' => $testedAt,
             ':participant_age' => $age,
             ':participant_weight_kg' => $weight,
-            ':participant_comment' => $comment
+            ':participant_comment' => $comment,
+            ':traction_mode' => $tractionMode,
         ]);
         return (int) $this->pdo->lastInsertId();
+    }
+
+    /** Sesión ya cargada con el mismo id del ESP32 (o null). */
+    public function findByDeviceSessionId(string $deviceSessionId, bool $forUpdate = false): ?array
+    {
+        $sql = 'SELECT s.id, s.external_id, s.participant_id,
+                       (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count
+                FROM sessions s WHERE s.device_session_id = :device_id';
+        if ($forUpdate) {
+            $sql .= ' FOR UPDATE';
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':device_id' => $deviceSessionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
+    /** Política "reemplazar": actualiza los datos que vienen del ESP32 sin tocar el scoring. */
+    public function replaceFromDevice(int $id, int $participantId, string $testedAt, ?int $age, ?float $weight, ?string $comment, string $tractionMode): void
+    {
+        $stmt = $this->pdo->prepare('UPDATE sessions SET participant_id = :pid, tested_at = :tested_at,
+                participant_age = :age, participant_weight_kg = :weight, participant_comment = :comment,
+                traction_mode = :traction
+            WHERE id = :id');
+        $stmt->execute([
+            ':pid' => $participantId, ':tested_at' => $testedAt, ':age' => $age, ':weight' => $weight,
+            ':comment' => $comment, ':traction' => $tractionMode, ':id' => $id,
+        ]);
     }
 
     public function update(int $id, ?int $age, ?float $weight, ?string $comment, ?int $instructorScore = null): void
@@ -233,6 +266,24 @@ class SessionModel extends BaseModel
         }
 
         return $this->getByIdOrExternal((string) $session['original_session_id']);
+    }
+
+    /**
+     * Sesión de reentrenamiento vinculada a una sesión original (la más reciente).
+     */
+    public function getLinkedRetrainingSession(int $originalSessionId): ?array
+    {
+        $stmt = $this->pdo->prepare('
+            SELECT s.id, s.external_id, s.tested_at, ss.totalScore, ss.perfil_asignado
+            FROM sessions s
+            LEFT JOIN session_scorings ss ON ss.session_id = s.id
+            WHERE s.original_session_id = :original
+            ORDER BY s.tested_at DESC, s.id DESC
+            LIMIT 1
+        ');
+        $stmt->execute([':original' => $originalSessionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
     }
 
     public function getRetrainingCandidates(int $participantId, int $excludeSessionId, string $testedAt): array

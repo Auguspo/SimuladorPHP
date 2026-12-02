@@ -51,6 +51,11 @@ class EventModel extends BaseModel
         ]);
     }
 
+    public function deleteBySession(int $sessionId): void
+    {
+        $this->pdo->prepare('DELETE FROM session_events WHERE session_id = :id')->execute([':id' => $sessionId]);
+    }
+
     public function updateTraction(int $eventId, string $tractionMode): void
     {
         $stmt = $this->pdo->prepare('UPDATE session_events SET traction_mode = :mode WHERE id = :id');
