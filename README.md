@@ -36,6 +36,7 @@ docker compose exec db sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$M
 docker compose exec web php /database/qa_ingest.php  # prueba la API como el ESP32
 ```
 
+- Documentación de usuario (manual del simulador + guías de la web): `/documentacion`, enlazada desde el footer.
 - Casos de QA: `database/QA_CASOS.md`
 - Revisión del pedido, reglas configurables y recomendaciones: `docs/REVISION_PERFILES.md`
 - Configuración desde Opciones → *Aptitudes del Scoring*, *Perfiles de Conductor* y *Checklist de reevaluación* (los umbrales de "Reglas y umbrales" quedan comentados hasta adaptar el firmware del ESP32).

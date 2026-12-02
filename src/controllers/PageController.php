@@ -26,6 +26,11 @@ class PageController
         $this->render('estadisticas');
     }
 
+    public function documentacion(): void
+    {
+        $this->render('documentacion');
+    }
+
     public function participantes(): void
     {
         $this->render('participantes');

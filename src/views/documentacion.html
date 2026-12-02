@@ -1,0 +1,546 @@
+<?php
+$pageTitle = 'Documentación';
+$activeMenu = 'documentacion';
+require __DIR__ . '/layout/header.html';
+
+/** Imagen de la documentación: clic para verla en tamaño completo. */
+function docImg(string $file, string $alt, string $caption = ''): void
+{
+    $src = '/assets/docs/' . $file;
+    echo '<figure class="doc-fig"><a href="' . htmlspecialchars($src) . '" target="_blank" rel="noopener">'
+        . '<img src="' . htmlspecialchars($src) . '" alt="' . htmlspecialchars($alt) . '" loading="lazy" /></a>';
+    if ($caption !== '') {
+        echo '<figcaption>' . htmlspecialchars($caption) . '</figcaption>';
+    }
+    echo '</figure>';
+}
+?>
+<style>
+    .doc-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
+    .doc-toc { position: sticky; top: 1rem; background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; max-height: calc(100vh - 2rem); overflow-y: auto; font-size: 0.85rem; }
+    .doc-toc h3 { margin: 1rem 0 0.5rem 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .doc-toc h3:first-child { margin-top: 0; }
+    .doc-toc a { display: block; padding: 0.3rem 0.5rem; color: #cbd5e1; text-decoration: none; border-radius: 6px; }
+    .doc-toc a:hover { background: rgba(255,255,255,0.05); color: var(--primary); }
+    .doc-body { min-width: 0; line-height: 1.65; color: #e2e8f0; }
+    .doc-body section { scroll-margin-top: 6rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .doc-body h2 { font-size: 1.35rem; margin: 0 0 0.75rem 0; color: white; }
+    .doc-body h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem 0; color: white; }
+    .doc-part { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--primary); margin: 0 0 1rem 0; font-weight: 700; }
+    .doc-body p { margin: 0.5rem 0; }
+    .doc-body ol, .doc-body ul { margin: 0.5rem 0; padding-left: 1.4rem; }
+    .doc-body li { margin: 0.3rem 0; }
+    .doc-body table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.9rem; }
+    .doc-body th, .doc-body td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+    .doc-body th { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .doc-body code, .doc-key { background: rgba(255,255,255,0.08); border-radius: 4px; padding: 0.05rem 0.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+    .doc-note { background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.3); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+    .doc-warn { background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.35); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+    .doc-fig { margin: 1rem 0; }
+    .doc-fig img { max-width: min(100%, 820px); height: auto; border: 1px solid var(--border); border-radius: 8px; display: block; }
+    .doc-fig figcaption { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.4rem; }
+    .doc-figs { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+    .doc-figs .doc-fig { margin: 0.5rem 0; }
+    .doc-download { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--primary); color: #031c37; font-weight: 700; border-radius: 6px; padding: 0.7rem 1.2rem; text-decoration: none; }
+    .doc-flow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+    .doc-flow span { background: rgba(113,255,0,0.08); border: 1px solid rgba(113,255,0,0.3); color: #d9f99d; border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+    .doc-flow b { color: var(--text-muted); }
+    @media (max-width: 900px) {
+        .doc-layout { grid-template-columns: 1fr; }
+        .doc-toc { position: static; max-height: none; }
+    }
+</style>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <h1 style="margin: 0; font-size: 1.75rem;">Documentación</h1>
+            <p style="color: var(--text-muted); margin: 0.25rem 0 0 0;">Manual de usuario del simulador y guías de procedimiento de la plataforma web.</p>
+        </div>
+        <a class="doc-download" href="/assets/docs/Manual_Usuario_Simulador_v3.pdf" target="_blank" rel="noopener">⬇ Manual en PDF</a>
+    </div>
+
+    <div class="doc-layout">
+        <nav class="doc-toc" aria-label="Índice">
+            <h3>Manual del simulador</h3>
+            <a href="#m-intro">1. Introducción y componentes</a>
+            <a href="#m-encendido">2. Encendido</a>
+            <a href="#m-teclado">3. Teclado del supervisor</a>
+            <a href="#m-menu">3.1 Menú técnico LCD</a>
+            <a href="#m-web">4. Página web del simulador</a>
+            <a href="#m-resultados">5. Interpretación de resultados</a>
+            <a href="#m-subida">6. Subida de datos</a>
+            <a href="#m-acceso">7. Acceso rápido en Windows</a>
+            <a href="#m-wifi">8. Configuración WiFi</a>
+            <a href="#m-problemas">9. Solución de problemas</a>
+            <a href="#m-recomendaciones">10. Recomendaciones</a>
+            <a href="#m-contacto">11. Contacto y soporte</a>
+
+            <h3>Guías de la plataforma</h3>
+            <a href="#g-flujo">Flujo completo de una evaluación</a>
+            <a href="#g-ingreso">Ingreso y roles</a>
+            <a href="#g-sesiones">Buscar una sesión</a>
+            <a href="#g-detalle">Revisar una sesión</a>
+            <a href="#g-scoring">Cargar el Scoring</a>
+            <a href="#g-perfil">Perfil e informe del conductor</a>
+            <a href="#g-reentrenamiento">Reentrenamiento</a>
+            <a href="#g-excel">Exportar a Excel</a>
+            <a href="#g-participantes">Participantes</a>
+            <a href="#g-estadisticas">Estadísticas</a>
+            <a href="#g-cuenta">Mi perfil y contraseña</a>
+            <a href="#g-usuarios">Gestión de usuarios</a>
+            <a href="#g-perfiles">Perfiles de conductor</a>
+            <a href="#g-aptitudes">Aptitudes del Scoring</a>
+            <a href="#g-checklist">Checklist de reevaluación</a>
+            <a href="#g-faq">Problemas frecuentes</a>
+        </nav>
+
+        <div class="doc-body">
+            <!-- ===================== PARTE 1: MANUAL DEL SIMULADOR ===================== -->
+            <p class="doc-part">Parte 1 · Manual de usuario del simulador</p>
+
+            <section id="m-intro">
+                <h2>1. Introducción</h2>
+                <p>El Simulador de Manejo Defensivo es un test psicométrico de tiempos de reacción. Este manual explica cómo usarlo día a día: encenderlo, operar el teclado y la página web, cargar los datos del conductor, interpretar los resultados y subirlos a la plataforma central. No hace falta ningún conocimiento técnico.</p>
+                <h3>1.1 Componentes visibles del sistema</h3>
+                <ul>
+                    <li><strong>Pedales</strong> de freno, acelerador y embrague, en la cabina del conductor.</li>
+                    <li><strong>4 botones de reacción</strong>, cada uno con su propio LED, distribuidos en la cabina.</li>
+                    <li><strong>Tira de luces</strong> (estímulo visual): rojo = frenar, verde = acelerar.</li>
+                    <li><strong>Bocina</strong> (estímulo auditivo): sonido continuo = frenar, pitidos cortos = acelerar.</li>
+                    <li><strong>Panel del supervisor</strong>: teclado de 16 teclas y pantalla LCD.</li>
+                    <li><strong>Página web</strong> del simulador, accesible desde cualquier celular o computadora conectada a la misma red.</li>
+                </ul>
+            </section>
+
+            <section id="m-encendido">
+                <h2>2. Encendido del sistema</h2>
+                <ol>
+                    <li>Conectar la fuente de alimentación externa (5V).</li>
+                    <li>La pantalla LCD muestra la bienvenida (“Test Psicométrico” / “Simulador de Manejo Defensivo”) durante unos segundos.</li>
+                    <li>El sistema intenta conectarse automáticamente a la red WiFi ya configurada.</li>
+                    <li>Si es la primera vez, o no logra conectarse a ninguna red conocida, el equipo crea su propia red temporal para configurarse (ver <a href="#m-wifi">sección 8</a>).</li>
+                    <li>Una vez conectado, la LCD muestra el panel normal de estímulos y el sistema queda listo para usar.</li>
+                </ol>
+            </section>
+
+            <section id="m-teclado">
+                <h2>3. Panel del supervisor — Teclado físico</h2>
+                <p>El teclado tiene 16 teclas, cada una con una función fija:</p>
+                <table>
+                    <thead><tr><th>Tecla</th><th>Función</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="doc-key">1</span></td><td>Estímulo: Freno (luz)</td></tr>
+                        <tr><td><span class="doc-key">2</span></td><td>Estímulo: Acelerador (luz)</td></tr>
+                        <tr><td><span class="doc-key">3</span></td><td>Estímulo: Freno (bocina)</td></tr>
+                        <tr><td><span class="doc-key">4</span></td><td>Estímulo: Acelerador (bocina)</td></tr>
+                        <tr><td><span class="doc-key">5</span> a <span class="doc-key">8</span></td><td>Estímulo: Botón de reacción 1 a 4</td></tr>
+                        <tr><td><span class="doc-key">9</span></td><td>Reiniciar la sesión actual (borra todos los resultados)</td></tr>
+                        <tr><td><span class="doc-key">A</span></td><td>Entrar / salir del menú técnico de la LCD</td></tr>
+                        <tr><td><span class="doc-key">B</span></td><td>Menú LCD: pantalla anterior</td></tr>
+                        <tr><td><span class="doc-key">C</span></td><td>Menú LCD: pantalla siguiente</td></tr>
+                        <tr><td><span class="doc-key">D</span></td><td>Menú LCD: confirmar una acción</td></tr>
+                        <tr><td><span class="doc-key">*</span></td><td>Subir los datos de la sesión a la plataforma central (ver <a href="#m-subida">sección 6</a>)</td></tr>
+                        <tr><td><span class="doc-key">0</span>, <span class="doc-key">#</span></td><td>Sin uso asignado</td></tr>
+                    </tbody>
+                </table>
+                <div class="doc-note"><strong>Nota:</strong> Freno y Acelerador (teclas 1 a 4) son excluyentes entre sí: no puede haber un estímulo de freno y uno de acelerador activos al mismo tiempo. Los botones de reacción (teclas 5 a 8) sí pueden estar activos varios a la vez.</div>
+                <div class="doc-warn"><strong>Importante:</strong> la tecla <span class="doc-key">*</span> (subir datos) funciona <strong>únicamente desde el teclado físico</strong>. En la página web ese botón aparece deshabilitado a propósito: la subida de datos siempre es una decisión del supervisor presente junto al equipo.</div>
+            </section>
+
+            <section id="m-menu">
+                <h2>3.1 Menú técnico de la pantalla LCD</h2>
+                <p>Al presionar <span class="doc-key">A</span> la pantalla entra en modo menú y muestra información técnica en 5 pantallas, que se recorren con <span class="doc-key">B</span> (anterior) y <span class="doc-key">C</span> (siguiente):</p>
+                <ul>
+                    <li><strong>WiFi:</strong> nombre de la red conectada e IP actual del equipo.</li>
+                    <li><strong>Acceso:</strong> dirección para entrar a la página web desde otro dispositivo.</li>
+                    <li><strong>Salud del sistema:</strong> memoria disponible y espacio de almacenamiento usado.</li>
+                    <li><strong>Sesión actual:</strong> identificador de la sesión y cantidad de eventos registrados.</li>
+                    <li><strong>Reset WiFi:</strong> borra la red guardada (pide presionar <span class="doc-key">D</span> dos veces; ver <a href="#m-wifi">sección 8.1</a>).</li>
+                </ul>
+                <p>Para volver al panel normal, presionar <span class="doc-key">A</span> de nuevo desde cualquier pantalla del menú.</p>
+                <?php docImg('manual/lcd-menu-wifi.png', 'Pantalla LCD en el menú WiFi', 'Pantalla “MENU: WIFI” con la red y la IP del equipo.'); ?>
+            </section>
+
+            <section id="m-web">
+                <h2>4. Página web del simulador</h2>
+                <p>Permite operar el simulador desde un celular o computadora, junto con el teclado físico o de forma independiente.</p>
+                <h3>4.1 Cómo acceder</h3>
+                <p>Ingresar en el navegador la dirección que muestra el menú “Acceso” de la LCD, o la IP del menú “WiFi”. El dispositivo que consulta y el simulador tienen que estar conectados a la misma red WiFi.</p>
+                <h3>4.2 Barra superior</h3>
+                <table>
+                    <thead><tr><th>Elemento</th><th>Función</th></tr></thead>
+                    <tbody>
+                        <tr><td>Indicador de estado</td><td>Muestra si la página está conectada al simulador en tiempo real (punto verde) o no (punto rojo).</td></tr>
+                        <tr><td>Botón ↻ (refrescar)</td><td>Recarga la página. Útil si la conexión se traba.</td></tr>
+                        <tr><td>Botón ? (ayuda)</td><td>Abre la referencia rápida de todas las funciones sin salir de la página.</td></tr>
+                    </tbody>
+                </table>
+                <?php docImg('manual/web-barra-superior.png', 'Barra superior de la página del simulador'); ?>
+                <h3>4.3 Panel de sensores en vivo</h3>
+                <p>Muestra en tiempo real el porcentaje de recorrido de los 3 pedales (freno, acelerador, embrague), en un gráfico y en barras individuales.</p>
+                <?php docImg('manual/web-sensores.png', 'Panel de sensores en vivo'); ?>
+                <h3>4.4 Datos del conductor</h3>
+                <p>Formulario con nombre, DNI, edad, peso y comentarios del conductor evaluado.</p>
+                <p><strong>Modo de tracción (2H / 4H / 4L / Indefinido):</strong> se puede cambiar en cualquier momento, incluso a mitad de una prueba. El sistema cuenta las pulsaciones y el tiempo de embrague por separado para cada modo y muestra un resumen en vivo debajo del selector.</p>
+                <?php docImg('manual/web-datos-conductor.png', 'Formulario de datos del conductor'); ?>
+                <h3>4.5 Teclado virtual</h3>
+                <p>Réplica del teclado físico con las mismas funciones de la <a href="#m-teclado">sección 3</a>, salvo la tecla <span class="doc-key">*</span>, que solo funciona desde el teclado físico.</p>
+                <?php docImg('manual/web-teclado-virtual.png', 'Teclado virtual de la página del simulador'); ?>
+                <h3>4.6 Tabla de resultados</h3>
+                <p>Historial de la sesión actual: tipo de estímulo, resultado y tiempo de reacción. Se actualiza en tiempo real.</p>
+                <?php docImg('manual/web-tabla-resultados.png', 'Tabla de resultados de la sesión'); ?>
+                <h3>4.7 Botones de acción</h3>
+                <table>
+                    <thead><tr><th>Botón</th><th>Función</th></tr></thead>
+                    <tbody>
+                        <tr><td>Reporte (.txt)</td><td>Descarga un archivo de texto con todos los datos de la sesión, incluido el desglose del embrague por modo de tracción.</td></tr>
+                        <tr><td>Subir datos</td><td>Envía los datos del formulario al simulador y le pide que suba la sesión a la plataforma central. El supervisor tiene que confirmar con la tecla <span class="doc-key">*</span> del teclado físico.</td></tr>
+                        <tr><td>Vaciar</td><td>Borra los campos del formulario del conductor. No borra los resultados de la sesión.</td></tr>
+                    </tbody>
+                </table>
+                <?php docImg('manual/web-botones.png', 'Botones de acción'); ?>
+            </section>
+
+            <section id="m-resultados">
+                <h2>5. Interpretación de resultados</h2>
+                <table>
+                    <thead><tr><th>Resultado</th><th>Significado</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong style="color:#34d399;">ACIERTO</strong></td><td>El conductor respondió correctamente dentro del tiempo permitido.</td></tr>
+                        <tr><td><strong style="color:#f87171;">ERROR</strong></td><td>El conductor respondió con la acción incorrecta.</td></tr>
+                        <tr><td><strong style="color:#facc15;">TIMEOUT</strong></td><td>No hubo respuesta dentro del tiempo máximo permitido.</td></tr>
+                    </tbody>
+                </table>
+                <div class="doc-note">Si al activarse un estímulo de freno o acelerador el pedal contrario ya estaba en uso (por ejemplo, el conductor seguía acelerando con normalidad), el sistema <strong>no</strong> lo marca como error: se interpreta como continuidad de manejo, no como confusión de pedales.</div>
+            </section>
+
+            <section id="m-subida">
+                <h2>6. Subida de datos a la plataforma central</h2>
+                <ol>
+                    <li>Completar los datos del conductor en la página web del simulador (o dejarlos en blanco si no corresponde).</li>
+                    <li>Presionar la tecla <span class="doc-key">*</span> en el teclado físico.</li>
+                    <li>La LCD muestra unos segundos el resultado: “Datos subidos OK” o “ERROR al subir”.</li>
+                    <li>Después vuelve sola a lo que mostraba antes (panel normal o menú técnico).</li>
+                </ol>
+                <p>Si se usó el botón “Subir datos” de la página web (que dispara la misma acción), también aparece un mensaje de confirmación en el navegador. Una vez subida, la sesión aparece en la plataforma, en <a href="/">Sesiones</a> (ver <a href="#g-sesiones">Buscar una sesión</a>).</p>
+            </section>
+
+            <section id="m-acceso">
+                <h2>7. Acceso rápido desde una computadora (Windows)</h2>
+                <p>Se puede crear un ícono en el escritorio que abre la página del simulador en su propia ventana, sin barra de direcciones ni pestañas:</p>
+                <ol>
+                    <li>Clic derecho en el escritorio → Nuevo → Acceso directo.</li>
+                    <li>En la ubicación del elemento escribir (ajustando la ruta del navegador y la dirección si corresponde):<br><code>"C:\Program Files\Google\Chrome\Application\chrome.exe" --app=http://simulador.local</code></li>
+                    <li>Siguiente → asignarle un nombre, por ejemplo “Simulador Manejo Defensivo” → Finalizar.</li>
+                    <li>Doble clic en el ícono para abrir la página.</li>
+                </ol>
+                <p>Si la dirección con nombre no funciona en esa computadora, reemplazarla por la IP numérica (visible en el menú “WiFi” de la LCD).</p>
+            </section>
+
+            <section id="m-wifi">
+                <h2>8. Configuración de la red WiFi</h2>
+                <p>El sistema recuerda la última red utilizada. Solo hace falta configurarla la primera vez que se enciende el equipo, al cambiarlo de lugar a una red distinta, o después de restablecer la configuración.</p>
+                <h3>8.1 Restablecer la configuración de WiFi guardada</h3>
+                <ol>
+                    <li>Presionar <span class="doc-key">A</span> para entrar al menú técnico.</li>
+                    <li>Presionar <span class="doc-key">C</span> hasta llegar a la pantalla “Reset WiFi”.</li>
+                    <li>Presionar <span class="doc-key">D</span>. La pantalla pide confirmar.</li>
+                    <li>Presionar <span class="doc-key">D</span> otra vez. El equipo borra la red guardada y se reinicia solo.</li>
+                </ol>
+                <p>Al reiniciar sin red guardada, crea automáticamente su red temporal <strong>“Simulador-Config”</strong>.</p>
+                <h3>8.2 Conectarse a la red temporal “Simulador-Config”</h3>
+                <ol>
+                    <li>En el celular o computadora, conectarse a la red WiFi “Simulador-Config” (no tiene contraseña).</li>
+                    <li>En la mayoría de los celulares se abre sola una ventana para configurar la conexión. Si no aparece, abrir el navegador e ingresar a cualquier dirección (por ejemplo google.com): el sistema redirige a la página de configuración.</li>
+                    <li>Si aun así no aparece, ingresar a <code>http://192.168.4.1</code>.</li>
+                    <li>Completar el nombre (SSID) y la contraseña de la red WiFi real y confirmar.</li>
+                    <li>El equipo guarda los datos, se reinicia y se conecta a esa red. “Simulador-Config” desaparece cuando la conexión es exitosa.</li>
+                </ol>
+                <div class="doc-note">Mientras el equipo muestra la red “Simulador-Config”, el teclado y la LCD no están disponibles para uso normal: primero hay que completar la configuración de WiFi.</div>
+            </section>
+
+            <section id="m-problemas">
+                <h2>9. Solución de problemas</h2>
+                <h3>9.1 El sistema no enciende</h3>
+                <ul><li>Verificar que la fuente de alimentación esté bien conectada.</li></ul>
+                <h3>9.2 La página web del simulador no carga</h3>
+                <ul>
+                    <li>Confirmar que el dispositivo esté en la misma red WiFi que el simulador (no en datos móviles).</li>
+                    <li>Si la red es el hotspot de un celular, algunos celulares bloquean la comunicación entre dispositivos conectados. En ese caso usar un router WiFi normal.</li>
+                    <li>Revisar la IP actual en el menú “WiFi” de la LCD y probarla directo en el navegador.</li>
+                </ul>
+                <h3>9.3 El sistema se reinició solo</h3>
+                <p>Hay un mecanismo de seguridad que reinicia el equipo si algún componente interno deja de responder, para no quedar bloqueado en medio de una sesión.</p>
+                <h3>9.4 Error al subir los datos</h3>
+                <ul>
+                    <li>Confirmar que el equipo esté en una red con salida a internet (no alcanza con una red local sin internet).</li>
+                    <li>Reintentar presionando <span class="doc-key">*</span>. Reenviar la misma sesión no la duplica en la plataforma: se actualiza.</li>
+                </ul>
+                <h3>9.5 Se perdieron datos de una sesión</h3>
+                <p>El sistema guarda el progreso automáticamente y sobrevive a un corte de energía. Si al reiniciar los datos no aparecen, verificar en el menú “Sesión actual” de la LCD si el identificador y la cantidad de eventos coinciden con lo esperado.</p>
+            </section>
+
+            <section id="m-recomendaciones">
+                <h2>10. Recomendaciones de uso</h2>
+                <h3>10.1 Antes de cada sesión con un conductor nuevo</h3>
+                <ul>
+                    <li>Presionar <span class="doc-key">9</span> para reiniciar la sesión y no mezclar resultados con la prueba anterior.</li>
+                    <li>Confirmar el modo de tracción en la página web antes de arrancar, y cambiarlo en vivo si el conductor cambia de modo durante la prueba.</li>
+                    <li>Hacer una pasada visual rápida: presionar una tecla de cada tipo (por ejemplo 1, 3, 5) y confirmar que la luz, la bocina y el LED de botón responden.</li>
+                </ul>
+                <h3>10.2 Durante el uso</h3>
+                <ul>
+                    <li>Esperar la confirmación en la LCD después de presionar <span class="doc-key">*</span>, en vez de asumir que la subida se completó.</li>
+                    <li>En sesiones importantes, además de subir los datos, descargar el reporte (.txt) como copia local.</li>
+                </ul>
+                <h3>10.3 Red y conectividad</h3>
+                <ul>
+                    <li>Usar un router WiFi normal, no el hotspot de un celular.</li>
+                    <li>Al configurar la red, escribir el nombre (SSID) y la contraseña exactos, respetando mayúsculas, minúsculas y espacios.</li>
+                </ul>
+                <h3>10.4 Si el sistema se reinicia solo con frecuencia</h3>
+                <p>No es normal. Conviene revisar el equipo antes de seguir usándolo en una sesión real: puede ser alimentación insuficiente, un cable flojo u otra causa.</p>
+            </section>
+
+            <section id="m-contacto">
+                <h2>11. Contacto y soporte</h2>
+                <p>Para consultas técnicas o para reportar problemas, comunicarse con el equipo de desarrollo:</p>
+                <ul>
+                    <li>Muñoz Lucas</li>
+                    <li>Escude Gabriel</li>
+                    <li>Poletti Augusto (2494318814)</li>
+                </ul>
+            </section>
+
+            <!-- ===================== PARTE 2: GUÍAS DE LA PLATAFORMA ===================== -->
+            <p class="doc-part">Parte 2 · Guías de procedimiento de la plataforma web</p>
+
+            <section id="g-flujo">
+                <h2>Flujo completo de una evaluación</h2>
+                <div class="doc-flow">
+                    <span>1. Prueba en el simulador</span><b>→</b>
+                    <span>2. Subir con la tecla *</span><b>→</b>
+                    <span>3. Revisar la sesión</span><b>→</b>
+                    <span>4. Cargar el Scoring</span><b>→</b>
+                    <span>5. Perfil e informe automáticos</span><b>→</b>
+                    <span>6. Reentrenamiento (si corresponde)</span>
+                </div>
+                <ol>
+                    <li>El supervisor toma la prueba en el simulador y la sube con la tecla <span class="doc-key">*</span> (<a href="#m-subida">manual, sección 6</a>).</li>
+                    <li>La sesión aparece en <a href="/">Sesiones</a> con sus eventos, tiempos y métricas de embrague.</li>
+                    <li>El instructor revisa los eventos, corrige datos si hace falta y carga el <a href="#g-scoring">Scoring</a>.</li>
+                    <li>Al guardar el Scoring, la plataforma asigna el <a href="#g-perfil">perfil de conductor</a> según el puntaje y arma el informe de evaluación.</li>
+                    <li>Si el perfil exige reentrenamiento, se vincula la sesión de reentrenamiento y el instructor completa el <a href="#g-reentrenamiento">checklist</a> con el dictamen final.</li>
+                </ol>
+            </section>
+
+            <section id="g-ingreso">
+                <h2>Ingreso y roles</h2>
+                <ol>
+                    <li>Entrar a la plataforma; si no hay una sesión iniciada se muestra la pantalla de ingreso.</li>
+                    <li>Escribir el <strong>usuario</strong> y la <strong>contraseña</strong> y presionar el botón de ingreso.</li>
+                    <li>Si la cuenta fue bloqueada por un administrador, se muestra un aviso y no se puede ingresar.</li>
+                </ol>
+                <?php docImg('capturas/01-login.jpg', 'Pantalla de ingreso'); ?>
+                <p>Cada usuario tiene un rol que define lo que puede hacer:</p>
+                <table>
+                    <thead><tr><th>Rol</th><th>Puede</th></tr></thead>
+                    <tbody>
+                        <tr><td><strong>Master</strong></td><td>Todo: además de lo del instructor, administra usuarios y la configuración. Es el usuario principal del sistema.</td></tr>
+                        <tr><td><strong>Instructor</strong></td><td>Editar sesiones y eventos, cargar el Scoring, completar reentrenamientos, eliminar participantes, crear usuarios y editar perfiles, aptitudes y checklist.</td></tr>
+                        <tr><td><strong>Visualizador</strong></td><td>Solo consultar sesiones, perfiles, participantes y estadísticas.</td></tr>
+                    </tbody>
+                </table>
+                <p>Para salir, ir a <strong>Menú</strong> (arriba a la derecha) → <strong>Cerrar Sesión</strong>.</p>
+            </section>
+
+            <section id="g-sesiones">
+                <h2>Buscar una sesión</h2>
+                <ol>
+                    <li>Ir a <a href="/">Sesiones</a> en el menú superior. Se listan las últimas sesiones subidas, de la más nueva a la más vieja.</li>
+                    <li>Para filtrar, escribir el nombre o el DNI del conductor en el buscador.</li>
+                    <li>La tabla muestra fecha, conductor, edad, puntaje, estado del scoring, perfil asignado, comentario y cantidad de eventos.</li>
+                    <li>Presionar <strong>Ver</strong> para abrir el detalle de la sesión.</li>
+                </ol>
+                <?php docImg('capturas/02-sesiones.jpg', 'Listado de sesiones filtrado por nombre', 'Listado de sesiones con el buscador aplicado.'); ?>
+            </section>
+
+            <section id="g-detalle">
+                <h2>Revisar una sesión</h2>
+                <p>El detalle muestra el conductor, la fecha de la prueba, edad y peso, el puntaje del Scoring, las métricas de embrague (acciones, tiempo total y tracción) y el comentario.</p>
+                <?php docImg('capturas/03-sesion-resumen.jpg', 'Resumen de la sesión'); ?>
+                <h3>Eventos de reacción</h3>
+                <p>Cada fila es un estímulo de la prueba: número, estímulo, modo de tracción, resultado (ACIERTO / ERROR / TIMEOUT) y tiempo en segundos.</p>
+                <ul>
+                    <li><strong>Cambiar la tracción de un evento:</strong> elegir 2H, 4H, 4L o Indefinido en el desplegable de la fila. Se guarda al instante.</li>
+                    <li><strong>Borrar un evento</strong> (por ejemplo, un estímulo disparado por error): presionar <strong>Borrar</strong>. El evento no se elimina definitivamente: queda marcado como borrado.</li>
+                    <li><strong>Ver o recuperar eventos borrados:</strong> en <em>Filtro de Borrados</em> elegir <em>Y (Solo Borrados)</em> o <em>All (Todos los eventos)</em>; desde ahí se puede restaurar el evento.</li>
+                </ul>
+                <?php docImg('capturas/04-sesion-eventos.jpg', 'Tabla de eventos de reacción'); ?>
+                <h3>Editar datos de la sesión</h3>
+                <ol>
+                    <li>Presionar <strong>Editar Datos</strong>.</li>
+                    <li>Corregir edad, peso o comentarios.</li>
+                    <li>Guardar los cambios.</li>
+                </ol>
+                <?php docImg('capturas/05-sesion-editar.jpg', 'Ventana Editar Datos'); ?>
+                <p>Editar, borrar eventos y cambiar la tracción requiere rol Instructor o Master.</p>
+            </section>
+
+            <section id="g-scoring">
+                <h2>Cargar el Scoring</h2>
+                <ol>
+                    <li>En el detalle de la sesión, presionar <strong>Scoring</strong>.</li>
+                    <li>Para cada aptitud, marcar la calificación de 1 (Muy malo) a 5 (Muy bueno). El total se calcula solo.</li>
+                    <li>Arriba aparece una <strong>sugerencia desde el simulador</strong> para “Tiempo de reacción ante frenadas”, calculada con los tiempos y errores de los eventos de freno. Es orientativa: el instructor decide la calificación.</li>
+                    <li>Presionar <strong>Guardar Scoring</strong>. Hay que calificar todas las aptitudes.</li>
+                </ol>
+                <?php docImg('capturas/06-sesion-scoring.jpg', 'Formulario de Scoring', 'Formulario de Scoring con la sugerencia calculada desde la telemetría.'); ?>
+                <div class="doc-note">Al guardar, la plataforma asigna automáticamente el <strong>perfil de conductor</strong> según el puntaje total y los rangos configurados en <a href="#g-perfiles">Perfiles de Conductor</a>. Las aptitudes que se evalúan se administran en <a href="#g-aptitudes">Aptitudes del Scoring</a>.</div>
+            </section>
+
+            <section id="g-perfil">
+                <h2>Perfil e informe del conductor</h2>
+                <ol>
+                    <li>En el detalle de la sesión, presionar <strong>Ver Perfil</strong>.</li>
+                    <li>Arriba se ve el perfil asignado, el puntaje, el nivel de riesgo y el estado de certificación.</li>
+                    <li>El <strong>Informe de Evaluación</strong> detalla cada aptitud con su puntaje, la calificación (Competencia Demostrada, Requiere Refuerzo, etc.) y el texto de desempeño del perfil, más el plan de acción.</li>
+                    <li>Si se cambiaron los rangos de los perfiles después de cargar el Scoring, presionar <strong>Actualizar</strong> para recalcular el perfil.</li>
+                </ol>
+                <?php docImg('capturas/07-perfil-resultado.jpg', 'Resultado del perfil'); ?>
+                <?php docImg('capturas/08-perfil-informe.jpg', 'Informe de evaluación', 'Informe de evaluación con las aptitudes, calificaciones y plan de acción.'); ?>
+            </section>
+
+            <section id="g-reentrenamiento">
+                <h2>Reentrenamiento</h2>
+                <p>Cuando el perfil asignado exige reentrenamiento obligatorio (por ejemplo, “Conductor de Alto Riesgo / Agresivo”), el perfil de la sesión muestra las secciones de reentrenamiento.</p>
+                <h3>1. Vincular la sesión de reentrenamiento</h3>
+                <ol>
+                    <li>Tomar al conductor una nueva prueba en el simulador y subirla.</li>
+                    <li>En el perfil de la sesión original, en <strong>Vincular Sesión de Reentrenamiento</strong>, elegir la sesión posterior del mismo conductor.</li>
+                </ol>
+                <?php docImg('capturas/09-perfil-vincular.jpg', 'Vincular sesión de reentrenamiento'); ?>
+                <h3>2. Completar el checklist y el dictamen</h3>
+                <ol>
+                    <li>Completar el <strong>Instructor Evaluador</strong> y la <strong>Fecha de Reevaluación</strong>.</li>
+                    <li>Marcar cada aptitud del checklist que el conductor satisface. Las marcadas como <strong>[CRÍTICA]</strong> son obligatorias para aprobar.</li>
+                    <li>Elegir el dictamen: <strong>APROBADO</strong> (competencia demostrada con reentrenamiento) o <strong>RECHAZADO</strong> (continúa en reentrenamiento).</li>
+                    <li>Guardar. Si se elige APROBADO y falta alguna aptitud crítica, la plataforma no lo permite y avisa cuáles faltan.</li>
+                </ol>
+                <?php docImg('capturas/10-perfil-checklist.jpg', 'Checklist de reentrenamiento', 'Checklist de reentrenamiento con aptitudes críticas y dictamen final.'); ?>
+                <p>Con dictamen RECHAZADO el conductor sigue en reentrenamiento y se lo puede volver a evaluar más adelante. Los ítems del checklist se configuran en <a href="#g-checklist">Checklist de reevaluación</a>.</p>
+            </section>
+
+            <section id="g-excel">
+                <h2>Exportar a Excel</h2>
+                <ol>
+                    <li>En el detalle de la sesión, presionar <strong>Exportar a Excel</strong>.</li>
+                    <li>Se descarga la planilla de Scoring con los datos del participante, el puntaje por aptitud, el total y el perfil asignado.</li>
+                </ol>
+                <div class="doc-note">La sesión tiene que tener el Scoring cargado; si no, la plataforma avisa que faltan datos para exportar.</div>
+            </section>
+
+            <section id="g-participantes">
+                <h2>Participantes</h2>
+                <ol>
+                    <li>Ir a <a href="/participantes">Participantes</a>. Se listan los conductores con su DNI, cantidad de sesiones y el perfil de su última sesión.</li>
+                    <li>Buscar por nombre o DNI; ordenar haciendo clic en los encabezados de las columnas.</li>
+                    <li>Hacer clic en el nombre para ver el <strong>historial de sesiones</strong> del conductor, con el puntaje y el perfil de cada una.</li>
+                </ol>
+                <?php docImg('capturas/11-participantes.jpg', 'Listado de participantes'); ?>
+                <?php docImg('capturas/12-conductor.jpg', 'Historial de sesiones de un conductor'); ?>
+                <h3>Eliminar un participante</h3>
+                <p>Presionar <strong>Eliminar</strong> en la fila y confirmar. El participante queda oculto (no se borra definitivamente). Para verlo, marcar <strong>Mostrar eliminados</strong>. Si el conductor vuelve a hacer una prueba en el simulador, se reactiva solo.</p>
+            </section>
+
+            <section id="g-estadisticas">
+                <h2>Estadísticas</h2>
+                <ol>
+                    <li>Ir a <a href="/estadisticas">Estadísticas</a>.</li>
+                    <li>Usar la barra de filtros para elegir un participante y un rango de fechas.</li>
+                    <li>Revisar los indicadores: tiempos de reacción, precisión por tipo de estímulo, distribución de velocidades de reacción y uso de embrague.</li>
+                </ol>
+                <?php docImg('capturas/13-estadisticas.jpg', 'Estadísticas y análisis de telemetría'); ?>
+            </section>
+
+            <section id="g-cuenta">
+                <h2>Mi perfil y contraseña</h2>
+                <ol>
+                    <li>Ir a <strong>Menú</strong> (arriba a la derecha) → pestaña <strong>Mi Perfil</strong>.</li>
+                    <li>En <strong>Datos personales</strong> editar nombre y apellido y presionar <strong>Guardar cambios</strong>.</li>
+                    <li>En <strong>Seguridad</strong> cambiar la contraseña: escribir la actual, la nueva y confirmarla.</li>
+                </ol>
+                <div class="doc-figs">
+                    <?php docImg('capturas/14-opciones-perfil.jpg', 'Mi perfil: datos personales'); ?>
+                    <?php docImg('capturas/15-opciones-seguridad.jpg', 'Mi perfil: seguridad'); ?>
+                </div>
+            </section>
+
+            <section id="g-usuarios">
+                <h2>Gestión de usuarios</h2>
+                <p>Disponible para Master e Instructor, en <strong>Menú → Gestión de Usuarios</strong>.</p>
+                <ul>
+                    <li><strong>Crear un usuario:</strong> presionar <strong>+ Crear Nuevo Usuario</strong>, completar nombre, apellido, usuario de ingreso, contraseña y rol (Instructor o Visualizador) y guardar.</li>
+                    <li><strong>Cambiar el rol:</strong> elegirlo en el desplegable <em>Cargo / Rol</em> de la fila.</li>
+                    <li><strong>Bloquear / desbloquear:</strong> un usuario bloqueado no puede ingresar.</li>
+                    <li><strong>Clave:</strong> asigna una contraseña nueva al usuario (por ejemplo, si la olvidó).</li>
+                </ul>
+                <?php docImg('capturas/16-opciones-usuarios.jpg', 'Gestión de usuarios'); ?>
+            </section>
+
+            <section id="g-perfiles">
+                <h2>Perfiles de conductor</h2>
+                <p>En <strong>Menú → Perfiles de Conductor</strong> se definen los perfiles que se asignan automáticamente al guardar el Scoring.</p>
+                <ul>
+                    <li><strong>+ Nuevo Perfil</strong> o <strong>Editar</strong>: nombre, descripción, rango de puntaje (mínimo y máximo), nivel de riesgo, estado de certificación, si requiere reentrenamiento obligatorio, y los textos del informe (introducción, cierre y plan de acción).</li>
+                    <li>Los rangos de los perfiles activos <strong>no pueden superponerse</strong> y tienen que quedar dentro de la escala del Scoring. Si algún puntaje queda sin perfil, la plataforma lo avisa.</li>
+                    <li>Un perfil se puede desactivar o eliminar.</li>
+                </ul>
+                <?php docImg('capturas/17-opciones-perfiles.jpg', 'Perfiles de conductor'); ?>
+            </section>
+
+            <section id="g-aptitudes">
+                <h2>Aptitudes del Scoring</h2>
+                <p>En <strong>Menú → Aptitudes del Scoring</strong> se administran las aptitudes que el instructor califica en el Scoring.</p>
+                <ol>
+                    <li>Editar el orden, el nombre o la descripción (texto de ayuda para el instructor) de cada aptitud.</li>
+                    <li>Para agregar una aptitud, completar la última fila vacía.</li>
+                    <li>Para dejar de evaluar una aptitud, desmarcar <strong>Activa</strong>. Las aptitudes no se borran, así los scorings ya guardados siguen mostrando sus puntajes.</li>
+                    <li>Presionar <strong>Guardar aptitudes</strong>.</li>
+                </ol>
+                <div class="doc-warn">Cambiar la cantidad de aptitudes activas cambia el puntaje máximo del Scoring. Después de agregar o desactivar una, revisar los rangos en <a href="#g-perfiles">Perfiles de Conductor</a>.</div>
+                <?php docImg('capturas/18-opciones-aptitudes.jpg', 'Aptitudes del Scoring'); ?>
+            </section>
+
+            <section id="g-checklist">
+                <h2>Checklist de reevaluación</h2>
+                <p>En <strong>Menú → Checklist de reevaluación</strong> se configuran los ítems que el instructor marca después del reentrenamiento.</p>
+                <ul>
+                    <li>Cada ítem tiene orden, grupo, aptitud, descripción y las marcas <strong>Crítica</strong> y <strong>Activa</strong>.</li>
+                    <li>Para aprobar un reentrenamiento, todos los ítems críticos activos tienen que estar marcados.</li>
+                    <li>Si no queda ningún ítem crítico activo, cualquier dictamen “Aprobado” se acepta sin restricciones (la plataforma lo avisa al guardar).</li>
+                </ul>
+                <?php docImg('capturas/19-opciones-checklist.jpg', 'Checklist de reevaluación'); ?>
+            </section>
+
+            <section id="g-faq">
+                <h2>Problemas frecuentes</h2>
+                <table>
+                    <thead><tr><th>Situación</th><th>Qué hacer</th></tr></thead>
+                    <tbody>
+                        <tr><td>La sesión no aparece en Sesiones</td><td>Confirmar en la LCD que la subida dio “Datos subidos OK”; si dio error, revisar la conexión a internet del simulador y volver a presionar <span class="doc-key">*</span>.</td></tr>
+                        <tr><td>Una sesión aparece “Sin scoring” / “Sin perfil”</td><td>Falta cargar el Scoring: abrir la sesión y presionar <strong>Scoring</strong>.</td></tr>
+                        <tr><td>No se puede exportar a Excel</td><td>La sesión no tiene Scoring cargado.</td></tr>
+                        <tr><td>No aparece la sesión para vincular como reentrenamiento</td><td>Tiene que ser una sesión posterior del mismo conductor (mismo DNI) que no esté vinculada a otra sesión.</td></tr>
+                        <tr><td>No deja aprobar el reentrenamiento</td><td>Faltan aptitudes críticas marcadas en el checklist.</td></tr>
+                        <tr><td>No veo los botones de edición o de configuración</td><td>Tu usuario tiene rol Visualizador; pedile a un Master o Instructor que cambie el rol.</td></tr>
+                        <tr><td>Olvidé mi contraseña</td><td>Un Master o Instructor puede asignarte una nueva desde Gestión de Usuarios → <strong>Clave</strong>.</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </div>
+</div>
+
+<?php require __DIR__ . '/layout/footer.html'; ?>
