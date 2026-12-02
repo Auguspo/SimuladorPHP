@@ -10,11 +10,14 @@ services:
       DB_NAME: simulador_db
       DB_USER: admin_user
       DB_PASS: admin_password
+      # Cambiar en producción (y en ESP32/include/config.h -> API_TOKEN).
       API_TOKEN: "123"
     volumes:
       - ./public_html:/var/www/html
       - ./private:/var/www/private:ro
       - ./src:/var/www/src:ro
+      # Scripts de QA (qa_ingest.php) disponibles dentro del contenedor web
+      - ./database:/database:ro
     depends_on:
       - db
 
@@ -29,7 +32,11 @@ services:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
-      - ./database/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      # Toda la carpeta database/ queda disponible en /database para correr
+      # migraciones y el seed de QA con "docker compose exec db ...".
+      - ./database:/database:ro
+      # Primera vez: schema.sql + todas las migraciones (instalación completa).
+      - ./database/docker-init.sh:/docker-entrypoint-initdb.d/01_init.sh:ro
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
