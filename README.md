@@ -27,5 +27,18 @@ La estructura de carpetas sigue el principio de seguridad donde la lógica crít
 3.  **Configuración:** Configura las credenciales de la base de datos en `private/config.php` o crea un archivo `.env` en la raíz del proyecto.
 4.  **Servidor Web:** Configura tu Apache/Nginx para que el `DocumentRoot` apunte a la carpeta `public_html/`.
 
+## 🐳 Desarrollo con Docker
+
+```bash
+docker compose up -d --build                      # base nueva: schema + migraciones automáticas
+docker compose exec db sh /database/migrate_all.sh  # base existente: migraciones (idempotentes)
+docker compose exec db sh -c 'mysql --default-character-set=utf8mb4 -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" < /database/seed_qa.sql'
+docker compose exec web php /database/qa_ingest.php  # prueba la API como el ESP32
+```
+
+- Casos de QA: `database/QA_CASOS.md`
+- Revisión del pedido, reglas configurables y recomendaciones: `docs/REVISION_PERFILES.md`
+- Configuración desde Opciones → *Aptitudes del Scoring*, *Perfiles de Conductor* y *Checklist de reevaluación* (los umbrales de "Reglas y umbrales" quedan comentados hasta adaptar el firmware del ESP32).
+
 ## 🔒 Seguridad
 Se han eliminado los scripts de prueba públicos y se ha forzado un enrutamiento que protege los archivos base. Asegúrate de modificar el usuario maestro generado en la base de datos para utilizar una contraseña fuerte.
