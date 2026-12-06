@@ -100,13 +100,13 @@ function renderTable(sessions) {
         <tr class="row-link" data-href="/sesion/${session.id}" tabindex="0" title="Ver detalle de la sesión #${session.id}">
             <td data-label="#">#${session.id}</td>
             <td data-label="Fecha">${formatDateAR(session.tested_at)}</td>
-            <td data-label="Conductor" style="font-weight: 500;">
+            <td data-label="Conductor" style="font-weight: 400;">
                 ${escapeHtml(session.participant_name)}
                 <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(session.participant_dni)}</div>
             </td>
             <td data-label="Edad">${session.participant_age ?? '-'}</td>
             <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / ' + (session.score_max ?? 55) : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
-            <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 600;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
+            <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 700;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
             <td data-label="Comentario">${escapeHtml(session.participant_comment || '-')}</td>
             <td data-label="Eventos">${session.events_count}</td>
             <td data-label="Detalle"><a href="/sesion/${session.id}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Ver</a></td>

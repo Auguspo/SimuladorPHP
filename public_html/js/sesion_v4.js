@@ -128,7 +128,7 @@ function renderSession(session, deletedFilter) {
                     <td data-label="Estímulo">${escapeHtml(event.stimulus)}</td>
                     <td data-label="Tracción">${tractionField}</td>
                     <td data-label="Resultado">
-                        <span class="badge" style="background: ${event.result === 'ACIERTO' ? 'rgba(16, 185, 129, 0.1)' : (event.result === 'TIMEOUT' ? 'rgba(250, 204, 21, 0.1)' : 'rgba(239, 68, 68, 0.1)')}; color: ${event.result === 'ACIERTO' ? 'var(--success)' : (event.result === 'TIMEOUT' ? '#facc15' : 'var(--danger)')}; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 600;">
+                        <span class="badge" style="background: ${event.result === 'ACIERTO' ? 'rgba(16, 185, 129, 0.1)' : (event.result === 'TIMEOUT' ? 'rgba(250, 204, 21, 0.1)' : 'rgba(239, 68, 68, 0.1)')}; color: ${event.result === 'ACIERTO' ? 'var(--success)' : (event.result === 'TIMEOUT' ? '#facc15' : 'var(--danger)')}; padding: 4px 8px; border-radius: 4px; font-size: 0.85em; font-weight: 700;">
                             ${escapeHtml(event.result)}
                         </span>
                         ${isDeleted ? '<span class="badge badge-blocked" style="margin-left: 0.5rem;">BORRADO</span>' : ''}
@@ -151,7 +151,7 @@ function renderSession(session, deletedFilter) {
                 </div>
                 <div style="display: flex; flex-direction: column;">
                     <label class="tile-label">Conductor</label>
-                    <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${escapeHtml(session.participant_name)}</span>
+                    <span style="font-size: 1.1rem; font-weight: 700; color: var(--text-main);">${escapeHtml(session.participant_name)}</span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">DNI: ${escapeHtml(session.participant_dni)}</span>
                 </div>
             </div>
@@ -163,7 +163,7 @@ function renderSession(session, deletedFilter) {
                 </div>
                 <div style="display: flex; flex-direction: column;">
                     <label class="tile-label">Fecha de prueba</label>
-                    <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${formatDateAR(session.tested_at)}</span>
+                    <span style="font-size: 1.1rem; font-weight: 700; color: var(--text-main);">${formatDateAR(session.tested_at)}</span>
                 </div>
             </div>
             
@@ -174,7 +174,7 @@ function renderSession(session, deletedFilter) {
                 </div>
                 <div style="display: flex; flex-direction: column;">
                     <label class="tile-label">Demograf&iacute;a</label>
-                    <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">Edad: ${session.participant_age ?? '-'}</span>
+                    <span style="font-size: 1.1rem; font-weight: 700; color: var(--text-main);">Edad: ${session.participant_age ?? '-'}</span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">Peso: ${session.participant_weight_kg !== null ? formatNumberAR(session.participant_weight_kg, 2) + ' kg' : '-'}</span>
                 </div>
             </div>
@@ -188,7 +188,7 @@ function renderSession(session, deletedFilter) {
                     <label class="tile-label">Puntaje Sesi&oacute;n</label>
                     <div style="display: flex; align-items: baseline; gap: 0.3rem;">
                         <span style="font-size: 2rem; font-weight: 700; color: ${session.instructor_score !== null ? 'var(--primary)' : 'var(--text-muted)'}; line-height: 1;">${session.instructor_score ?? '-'}</span>
-                        <span style="font-size: 1rem; color: var(--text-main); font-weight: 500;">/ ${session.score_max ?? scoringScale.total_max}</span>
+                        <span style="font-size: 1rem; color: var(--text-main); font-weight: 400;">/ ${session.score_max ?? scoringScale.total_max}</span>
                     </div>
                 </div>
             </div>
@@ -200,9 +200,9 @@ function renderSession(session, deletedFilter) {
                 </div>
                 <div style="display: flex; flex-direction: column;">
                     <label class="tile-label">M&eacute;tricas de Embrague</label>
-                    <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${session.clutch_count ?? '-'} acciones</span>
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">Tiempo total: <span style="color: var(--text-main); font-weight: 500;">${session.clutch_total_time_s !== null ? formatNumberAR(session.clutch_total_time_s, 2) + ' s' : '-'}</span></span>
-                    <span style="font-size: 0.85rem; color: var(--text-muted);">Tracción de la sesión: <span style="color: var(--text-main); font-weight: 500;">${escapeHtml(session.traction_mode || 'Indefinido')}</span></span>
+                    <span style="font-size: 1.1rem; font-weight: 700; color: var(--text-main);">${session.clutch_count ?? '-'} acciones</span>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Tiempo total: <span style="color: var(--text-main); font-weight: 400;">${session.clutch_total_time_s !== null ? formatNumberAR(session.clutch_total_time_s, 2) + ' s' : '-'}</span></span>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Tracción de la sesión: <span style="color: var(--text-main); font-weight: 400;">${escapeHtml(session.traction_mode || 'Indefinido')}</span></span>
                     ${session.clutch_by_mode && Object.keys(session.clutch_by_mode).length ? `<span style="font-size: 0.8rem; color: var(--text-muted);">${Object.entries(session.clutch_by_mode).map(([modo, d]) => `${escapeHtml(modo)}: ${d.count}x / ${formatNumberAR(d.total_time_s, 1)} s`).join(' · ')}</span>` : ''}
                 </div>
             </div>
@@ -416,7 +416,7 @@ function initScoringModal() {
 
     tbody.innerHTML = scoringQuestions.map((q, index) => `
         <tr style="background: ${index % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent'}; border-bottom: 1px solid var(--border);">
-            <td style="padding: 0.75rem; text-align: left; font-weight: 500;">${escapeHtml(q.label)}${q.descripcion ? `<div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">${escapeHtml(q.descripcion)}</div>` : ''}<div id="sug_${q.id}" style="font-size: 0.75rem; color: #60a5fa;"></div></td>
+            <td style="padding: 0.75rem; text-align: left; font-weight: 400;">${escapeHtml(q.label)}${q.descripcion ? `<div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 400;">${escapeHtml(q.descripcion)}</div>` : ''}<div id="sug_${q.id}" style="font-size: 0.75rem; color: #60a5fa;"></div></td>
             ${values.map((v, i) => `<td style="${cell}"><input type="radio" style="transform: scale(1.5); cursor: pointer; margin: 0 auto; display: block;" name="${q.id}" value="${v}" onchange="updateScoringTotal()" ${i === 0 ? 'required' : ''}></td>`).join('')}
             <td style="${cell} font-weight: bold; color: var(--primary);" id="val_${q.id}">0</td>
         </tr>`).join('');

@@ -187,7 +187,7 @@ function renderDashboard(data) {
                 <div class="kpi-label">Uso de Embrague / Sesión</div>
                 <div style="font-size: 2rem; font-weight: 700; color: #facc15; margin-top: 0.25rem;" class="nowrap">${formatNumberAR(k.avg_clutch_count, 1)} <span style="font-size: 1rem; font-weight: 400;">acc</span></div>
                 <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; white-space: nowrap;">
-                    Tiempo medio accionamiento: <span class="nowrap" style="color: var(--text-main); font-weight: 500;">${formatNumberAR(k.avg_clutch_time_s, 2)} s</span>
+                    Tiempo medio accionamiento: <span class="nowrap" style="color: var(--text-main); font-weight: 400;">${formatNumberAR(k.avg_clutch_time_s, 2)} s</span>
                 </div>
             </div>
         </div>

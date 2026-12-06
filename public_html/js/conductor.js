@@ -61,7 +61,7 @@ function renderSummary(sessions) {
 
     const tile = (label, value, sub = '') => `
         <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem;">
-            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">${label}</div>
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">${label}</div>
             <div style="font-size: 1.35rem; font-weight: 700; margin-top: 0.25rem;">${value}</div>
             ${sub ? `<div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;">${sub}</div>` : ''}
         </div>`;
@@ -95,7 +95,7 @@ function renderTrend(scored) {
         <text x="${x(i).toFixed(1)}" y="${(y(ratio(p)) - 9).toFixed(1)}" text-anchor="middle" font-size="11" fill="#cbd5e1">${p.instructor_score}</text>`).join('');
     return `
         <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem;">
-            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Evolución del scoring</div>
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Evolución del scoring</div>
             <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Evolución del scoring por sesión" style="display: block; margin-top: 0.5rem;">
                 <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="rgba(255,255,255,0.1)" />
                 <path d="${path}" fill="none" stroke="var(--primary)" stroke-width="2" />
@@ -117,7 +117,7 @@ function renderTable(sessions) {
             <td data-label="Fecha">${formatDateAR(session.tested_at)}</td>
             <td data-label="Eventos">${session.events_count}${session.events_count ? ` <span style="color: var(--text-muted); font-size: 0.8rem;">(${Math.round((session.aciertos_count / session.events_count) * 100)}% aciertos)</span>` : ''}</td>
             <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / ' + (session.score_max ?? 55) : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
-            <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 600;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
+            <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 700;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
             <td data-label="Detalle"><a href="/sesion/${session.id}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Ver</a></td>
         </tr>
         `;

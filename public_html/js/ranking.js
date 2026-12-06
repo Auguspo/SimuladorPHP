@@ -38,7 +38,7 @@ async function loadRanking() {
             <tr>
                 <td style="text-align: center; font-size: 1.2rem;">${badge}</td>
                 <td>
-                    <a href="/participantes/${r.participant_id}" style="color: var(--primary); text-decoration: none; font-weight: 500;">
+                    <a href="/participantes/${r.participant_id}" style="color: var(--primary); text-decoration: none; font-weight: 400;">
                         ${escapeHtml(r.participant_name)}
                     </a>
                 </td>

@@ -161,14 +161,14 @@ function renderTable(participants, totalFiltered, totalPages) {
         
         return `
         <tr style="opacity: ${opacity};">
-            <td data-label="Nombre" style="font-weight: 500;">
+            <td data-label="Nombre" style="font-weight: 400;">
                 <a href="/participantes/${participant.id}" style="color: var(--primary); text-decoration: none;">
                     <span style="${strike}">${escapeHtml(participant.name)}</span>
                 </a>${badge}
             </td>
             <td data-label="DNI" style="${strike}">${escapeHtml(participant.dni)}</td>
             <td data-label="Sesiones">${participant.sessions_count}</td>
-            <td data-label="Perfil Última Sesión" style="${participant.last_score !== null ? 'font-weight: 600;' : 'color: var(--text-muted);'}">
+            <td data-label="Perfil Última Sesión" style="${participant.last_score !== null ? 'font-weight: 700;' : 'color: var(--text-muted);'}">
                 ${participant.last_score !== null
                     ? `<span style="color: ${participant.last_nivel_riesgo === 'muy_bajo' || participant.last_nivel_riesgo === 'bajo' ? '#34d399' : participant.last_nivel_riesgo === 'medio' ? '#facc15' : participant.last_nivel_riesgo === 'alto' ? '#f87171' : '#94a3b8'};">${escapeHtml(participant.last_profile || '-')}</span>`
                     : '<span style="color: var(--text-muted);">Sin sesión</span>'
@@ -200,7 +200,7 @@ function renderTable(participants, totalFiltered, totalPages) {
                 </div>
                 <div style="display: flex; gap: 0.5rem; align-items: center;">
                     <button class="btn btn-secondary btn-sm" onclick="goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''}>« Anterior</button>
-                    <span style="font-size: 0.875rem; color: var(--text-main); font-weight: 500; padding: 0 0.5rem;">Página ${currentPage} de ${totalPages}</span>
+                    <span style="font-size: 0.875rem; color: var(--text-main); font-weight: 400; padding: 0 0.5rem;">Página ${currentPage} de ${totalPages}</span>
                     <button class="btn btn-secondary btn-sm" onclick="goToPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled style="opacity:0.4; cursor:not-allowed;"' : ''}>Siguiente »</button>
                 </div>
             </div>

@@ -22,23 +22,23 @@ $userRole = $_SESSION['role'] ?? 'visualizador';
           <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;" id="header-buttons">
               <!-- Botón Ver Perfil de Conductor (hereda session_id desde PHP) -->
               <?php if ($session_id > 0): ?>
-                  <a id="btnViewProfile" href="/sesion/<?= $session_id ?>/perfil" class="btn btn-sm" style="align-items: center; justify-content: center; gap: 0.5rem; background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px; text-decoration: none;">
+                  <a id="btnViewProfile" href="/sesion/<?= $session_id ?>/perfil" class="btn btn-sm" style="align-items: center; justify-content: center; gap: 0.5rem; background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0 1rem; font-weight: 400; height: 38px; text-decoration: none;">
                       <img src="/assets/icons/personaWhite.svg" style="width: 14px; height: 14px; display: block;" />
                       <span>Ver Perfil</span>
                   </a>
               <?php endif; ?>
               <!-- BotA3n de exportar Scoring -->
-              <a id="btnExportScoring" href="#" class="btn btn-sm" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none; background: transparent; border: 1px solid var(--primary); color: var(--primary); border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px;">
+              <a id="btnExportScoring" href="#" class="btn btn-sm" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none; background: transparent; border: 1px solid var(--primary); color: var(--primary); border-radius: 6px; padding: 0 1rem; font-weight: 400; height: 38px;">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   <span>Exportar a Excel</span>
               </a>
               <!-- BotA3n de Scoring -->
-              <button id="btnScoring" class="btn btn-sm" onclick="openScoringModal()" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; background: #1670B7; color: white; border: none; border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px;">
+              <button id="btnScoring" class="btn btn-sm" onclick="openScoringModal()" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; background: #1670B7; color: white; border: none; border-radius: 6px; padding: 0 1rem; font-weight: 400; height: 38px;">
                   <img src="/assets/icons/star.svg" style="width: 14px; height: 14px; filter: brightness(0) invert(1); display: block;" />
                   <span>Scoring</span>
               </button>
               <!-- BotA3n de editar -->
-              <button id="btnEditSession" class="btn btn-sm" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; background: transparent; border: 1px solid #1670B7; color: white; border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px;" onclick="openEditModal()">
+              <button id="btnEditSession" class="btn btn-sm" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; background: transparent; border: 1px solid #1670B7; color: white; border-radius: 6px; padding: 0 1rem; font-weight: 400; height: 38px;" onclick="openEditModal()">
                   <img src="/assets/icons/editWhite.svg" style="width: 14px; height: 14px; display: block;" />
                   <span>Editar Datos</span>
               </button>

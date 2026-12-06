@@ -67,20 +67,20 @@ if ($instructorDefault === '') {
         <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
                 <div>
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Conductor</label>
-                    <p style="color: white; margin: 0.25rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Conductor</label>
+                    <p style="color: white; margin: 0.25rem 0 0 0; font-weight: 700;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">DNI</label>
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">DNI</label>
                     <p style="color: white; margin: 0.25rem 0 0 0;"><?= htmlspecialchars($session['participant_dni'] ?? '-') ?></p>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Fecha</label>
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Fecha</label>
                     <p style="color: white; margin: 0.25rem 0 0 0;"><?= htmlspecialchars($session['tested_at'] ?? '-') ?></p>
                 </div>
                 <div>
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Sesión #</label>
-                    <p style="color: white; margin: 0.25rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($sessionId) ?></p>
+                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Sesión #</label>
+                    <p style="color: white; margin: 0.25rem 0 0 0; font-weight: 700;"><?= htmlspecialchars($sessionId) ?></p>
                 </div>
             </div>
         </div>
@@ -112,7 +112,7 @@ if ($instructorDefault === '') {
                     <h2 style="margin: 0 0 0.5rem 0; font-size: 1.25rem; color: white;"><?= htmlspecialchars($perfilAsignado) ?></h2>
                     <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0 0 0.75rem 0;"><?= htmlspecialchars($descripcionPerfil ?: 'Sin descripción configurada.') ?></p>
                     <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-                        <span style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #60a5fa; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
+                        <span style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #60a5fa; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700;">
                             Puntaje: <span style="color: white;"><?= (int)$totalScore ?> / <?= $scoreMax ?></span>
                         </span>
                         <span style="background: rgba(<?= $riskRgb ?>, 0.15); border: 1px solid rgba(<?= $riskRgb ?>, 0.5); color: rgb(<?= $riskRgb ?>); padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase;">
@@ -134,7 +134,7 @@ if ($instructorDefault === '') {
             <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid #60a5fa;">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.25rem;">
                     <h2 style="margin: 0; font-size: 1.35rem; color: white;">📋 Informe de Evaluación</h2>
-                    <span style="background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.3); color: #93c5fd; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
+                    <span style="background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.3); color: #93c5fd; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700;">
                         Puntaje: <?= (int) $totalScore ?> / <?= $scoreMax ?>
                     </span>
                 </div>
@@ -142,7 +142,7 @@ if ($instructorDefault === '') {
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                     <div>
                         <label class="label-mini">Evaluado</label>
-                        <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
+                        <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 700;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
                     </div>
                     <div>
                         <label class="label-mini">DNI / Legajo</label>
@@ -154,7 +154,7 @@ if ($instructorDefault === '') {
                     </div>
                     <div>
                         <label class="label-mini">Perfil Asignado</label>
-                        <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($perfilAsignado) ?></p>
+                        <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 700;"><?= htmlspecialchars($perfilAsignado) ?></p>
                     </div>
                     <div>
                         <label class="label-mini">Criterio de Calificación</label>
@@ -195,7 +195,7 @@ if ($instructorDefault === '') {
                                 ?>
                                 <tr style="border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: top;">
                                     <td style="padding: 0.75rem 0.4rem; color: var(--text-muted);"><?= $i + 1 ?></td>
-                                    <td style="padding: 0.75rem 0.4rem; color: white; font-weight: 600;"><?= htmlspecialchars($row['criterio']) ?></td>
+                                    <td style="padding: 0.75rem 0.4rem; color: white; font-weight: 700;"><?= htmlspecialchars($row['criterio']) ?></td>
                                     <td style="padding: 0.75rem 0.4rem; color: var(--text-main); white-space: nowrap;">
                                         <?= (int) $row['puntaje'] > 0 ? (int) $row['puntaje'] . ' / 5' : '—' ?>
                                     </td>
@@ -284,7 +284,7 @@ if ($instructorDefault === '') {
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                         <div>
                             <label class="label-caps">Nombre del Conductor</label>
-                            <p style="color: white; margin: 0; padding: 0.85rem 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
+                            <p style="color: white; margin: 0; padding: 0.85rem 0; font-weight: 700;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
                         </div>
                         <div>
                             <label class="label-caps">DNI / Legajo</label>
@@ -319,7 +319,7 @@ if ($instructorDefault === '') {
                                            <?= !empty($retrainingResult['checklist'][$item['clave']]) ? 'checked' : '' ?>
                                            style="width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); flex-shrink: 0;" />
                                     <span>
-                                        <span style="font-weight: 600;<?= $item['critico'] ? ' color: #f87171;' : '' ?>"><?= $item['critico'] ? '[CRÍTICA] ' : '' ?><?= htmlspecialchars($item['nombre']) ?></span>
+                                        <span style="font-weight: 700;<?= $item['critico'] ? ' color: #f87171;' : '' ?>"><?= $item['critico'] ? '[CRÍTICA] ' : '' ?><?= htmlspecialchars($item['nombre']) ?></span>
                                         <?php if (!empty($item['descripcion'])): ?>
                                             <span style="color: var(--text-muted);">(<?= htmlspecialchars($item['descripcion']) ?>)</span>
                                         <?php endif; ?>
@@ -335,11 +335,11 @@ if ($instructorDefault === '') {
                     <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 1.5rem; margin-top: 2rem;">
                         <h3 style="margin: 0 0 1rem 0; font-size: 1rem; color: var(--text-main);">Dictamen Final del Instructor</h3>
                         <div style="display: flex; gap: 1rem;">
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: #34d399;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 700; color: #34d399;">
                                 <input type="radio" name="dictamen" value="aprobado" style="accent-color: #34d399;" />
                                 APROBADO - Competencia Demostrada con Reentrenamiento
                             </label>
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: #f87171;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 700; color: #f87171;">
                                 <input type="radio" name="dictamen" value="rechazado" style="accent-color: #f87171;" />
                                 RECHAZADO - Continúa en reentrenamiento
                             </label>
@@ -348,7 +348,7 @@ if ($instructorDefault === '') {
                     </div>
 
                     <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem;">
-                        <button type="button" onclick="cancelRetraining()" style="background: transparent; color: var(--text-main); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 0.75rem 1.5rem; font-weight: 600; cursor: pointer;">Cancelar</button>
+                        <button type="button" onclick="cancelRetraining()" style="background: transparent; color: var(--text-main); border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 0.75rem 1.5rem; font-weight: 700; cursor: pointer;">Cancelar</button>
                         <button type="submit" style="background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0.75rem 1.75rem; font-weight: 700; cursor: pointer;">Guardar Resultado de Reentrenamiento</button>
                     </div>
                 </form>
@@ -364,7 +364,7 @@ if ($instructorDefault === '') {
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.25rem 0;">
                         <div>
                             <label class="label-mini">Instructor Evaluador</label>
-                            <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($retrainingResult['instructor_name'] ?? '-') ?></p>
+                            <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 700;"><?= htmlspecialchars($retrainingResult['instructor_name'] ?? '-') ?></p>
                         </div>
                         <div>
                             <label class="label-mini">Fecha de Reevaluación</label>
