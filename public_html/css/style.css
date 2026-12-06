@@ -1,6 +1,8 @@
 :root {
     --primary: #71ff00;
     --primary-hover: #5cdb00;
+    --accent: #1670B7;
+    --accent-hover: #125c97;
     --bg: #031C37;
     --card-bg: #062a50;
     --text-main: #f8fafc;
@@ -44,7 +46,7 @@ body {
 .topbar {
     width: 100%;
     box-sizing: border-box;
-    background: rgba(30, 41, 59, 0.95);
+    background: rgba(3, 28, 55, 0.95);
     border-bottom: 1px solid var(--border);
     padding: 1rem 2rem;
     display: flex;
@@ -149,6 +151,7 @@ th {
     font-size: 0.75rem;
     letter-spacing: 0.05em;
     white-space: nowrap;
+    background: rgba(255, 255, 255, 0.04);
 }
 
 tbody tr {
@@ -156,7 +159,7 @@ tbody tr {
 }
 
 tbody tr:hover {
-    background: rgba(255, 255, 255, 0.02);
+    background: rgba(255, 255, 255, 0.06);
 }
 
 /* Forms & Inputs */
@@ -200,8 +203,8 @@ input:focus {
     align-items: center;
     justify-content: center;
     padding: 0.75rem 1.5rem;
-    background: var(--primary);
-    color: var(--bg);
+    background: var(--accent);
+    color: #fff;
     border: none;
     border-radius: 8px;
     font-weight: 700;
@@ -212,8 +215,18 @@ input:focus {
 }
 
 .btn:hover {
-    background: var(--primary-hover);
+    background: var(--accent-hover);
     transform: translateY(-1px);
+}
+
+/* El botón del login sigue en verde, como en la guía */
+.login-card .btn {
+    background: var(--primary);
+    color: var(--bg);
+}
+
+.login-card .btn:hover {
+    background: var(--primary-hover);
 }
 
 .btn.btn-block {
@@ -228,7 +241,7 @@ input:focus {
     justify-content: center;
     padding: 1rem;
     box-sizing: border-box;
-    background: linear-gradient(rgba(3, 28, 55, 0.6), rgba(3, 28, 55, 0.6)), url('/assets/background/login-camioneta.jpg') no-repeat center center fixed;
+    background: linear-gradient(rgba(3, 28, 55, 0.6), rgba(3, 28, 55, 0.6)), url('/assets/background/login-camioneta.jpg') no-repeat center top;
     background-size: cover;
 }
 

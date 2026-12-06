@@ -4,10 +4,10 @@ let currentSessionData = null;
 function setHeaderButtonVariant(btn, variant) {
     const icon = btn.querySelector('img');
     if (variant === 'primary') {
-        btn.style.background = 'var(--primary)';
-        btn.style.color = '#031c37';
-        btn.style.border = '1px solid var(--primary)';
-        if (icon) icon.style.filter = 'brightness(0)';
+        btn.style.background = 'var(--accent)';
+        btn.style.color = '#fff';
+        btn.style.border = '1px solid var(--accent)';
+        if (icon) icon.style.filter = 'brightness(0) invert(1)';
     } else {
         btn.style.background = 'transparent';
         btn.style.color = 'var(--text-main)';
