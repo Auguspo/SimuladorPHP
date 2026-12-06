@@ -70,8 +70,22 @@ if (!function_exists('minify_html_output')) {
             }
         }
 
+        // Proteger bloques donde los espacios y saltos de línea importan:
+        // en <script> un comentario // anularía el resto del código si se
+        // colapsan las líneas, y en <textarea>/<pre> se perdería el formato.
+        $protected = [];
+        $buffer = preg_replace_callback(
+            '#<(script|textarea|pre)\b[^>]*>.*?</\1>#is',
+            static function (array $m) use (&$protected): string {
+                $key = "\x00MINIFY_KEEP_" . count($protected) . "\x00";
+                $protected[$key] = $m[0];
+                return $key;
+            },
+            $buffer
+        ) ?? $buffer;
+
         // Eliminar comentarios HTML (conservando condicionales)
-        $buffer = preg_replace('/<!--(?!\[if\s)[^>]*-->/s', '', $buffer);
+        $buffer = preg_replace('/<!--(?!\[if\s)[^>]*-->/s', '', $buffer) ?? $buffer;
 
         // Minificar espacios redundantes y saltos de línea entre etiquetas
         $search = [
@@ -86,7 +100,10 @@ if (!function_exists('minify_html_output')) {
             '\\1',
         ];
 
-        return preg_replace($search, $replace, $buffer) ?? $buffer;
+        $buffer = preg_replace($search, $replace, $buffer) ?? $buffer;
+
+        // Restaurar los bloques protegidos tal cual estaban
+        return $protected ? strtr($buffer, $protected) : $buffer;
     }
 }
 

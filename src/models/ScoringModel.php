@@ -233,8 +233,11 @@ class ScoringModel extends BaseModel
             VALUES (:session_id, ' . implode(', ', $placeholders) . ', :total, :perfil, :nivel, :estado, :requiere)
             ON DUPLICATE KEY UPDATE ' . implode(', ', $updates) . ',
                 totalScore = VALUES(totalScore), perfil_asignado = VALUES(perfil_asignado),
-                nivel_riesgo = VALUES(nivel_riesgo), estado_certificacion = VALUES(estado_certificacion),
+                nivel_riesgo = VALUES(nivel_riesgo),
+                estado_certificacion = IF(reentrenamiento_completado = 1, estado_certificacion, VALUES(estado_certificacion)),
                 requiere_reentrenamiento = VALUES(requiere_reentrenamiento)';
+        // Si el reentrenamiento ya se aprobó, corregir el scoring no debe borrar ese
+        // resultado: se mantiene el estado de certificación que dejó el reentrenamiento.
 
         $params = [':session_id' => $sessionId];
         foreach ($cols as $c) {
