@@ -143,6 +143,128 @@ function clearFilters() {
     loadStats();
 }
 
+const RISK_LEVELS = [
+    { key: 'muy_bajo', label: 'Muy bajo', color: '#34d399' },
+    { key: 'bajo', label: 'Bajo', color: '#34d399' },
+    { key: 'medio', label: 'Medio', color: '#facc15' },
+    { key: 'alto', label: 'Alto', color: '#f87171' },
+];
+
+// Precisión en tres niveles: verde desde 80 %, ámbar entre 60 y 80 %, rojo debajo de 60 %
+function precisionBadgeClass(pct) {
+    if (pct >= 80) return 'badge-active';
+    if (pct >= 60) return 'badge-warning';
+    return 'badge-blocked';
+}
+
+function sectionBox(title, body, extra = '') {
+    return `
+        <div class="stats-box">
+            <div class="stats-box-head">
+                <h3>${title}</h3>
+                ${extra}
+            </div>
+            ${body}
+        </div>`;
+}
+
+function renderRiskSummary(risk) {
+    if (!risk || !risk.drivers_scored) {
+        return sectionBox('Resultado del programa', '<p class="stats-empty">Todavía no hay sesiones con scoring para este filtro.</p>');
+    }
+    const max = Math.max(...RISK_LEVELS.map(l => risk.levels[l.key] || 0), 1);
+    const rows = RISK_LEVELS.map(l => {
+        const n = risk.levels[l.key] || 0;
+        const pct = Math.round((n / risk.drivers_scored) * 100);
+        return `
+            <div class="risk-row" title="${l.label}: ${n} conductor(es), ${pct}%">
+                <span class="risk-label"><span class="risk-dot" style="background: ${l.color};"></span>${l.label}</span>
+                <span class="risk-track"><span class="risk-fill" style="width: ${(n / max) * 100}%; background: ${l.color};"></span></span>
+                <span class="risk-value"><b>${n}</b> (${pct}%)</span>
+            </div>`;
+    }).join('');
+    const avg = risk.avg_score_pct !== null ? `${formatNumberAR(risk.avg_score_pct, 1)}%` : '-';
+    const body = `
+        <div class="risk-grid">
+            <div>
+                <div class="kpi-label">Scoring promedio</div>
+                <div class="stats-big" style="color: var(--primary);">${avg}</div>
+                <div class="stats-sub">del máximo, en ${risk.sessions_scored} sesión(es) con scoring</div>
+            </div>
+            <div>
+                <div class="kpi-label" style="margin-bottom: 0.5rem;">Nivel de riesgo actual</div>
+                ${rows}
+                <div class="stats-sub" style="margin-top: 0.5rem;">${risk.drivers_scored} conductor(es), según su último scoring</div>
+            </div>
+        </div>`;
+    return sectionBox('Resultado del programa', body);
+}
+
+function monthLabel(ym) {
+    const [y, m] = ym.split('-');
+    const names = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return `${names[parseInt(m, 10) - 1]} ${y.slice(2)}`;
+}
+
+// Gráfico de una sola serie por mes: barras (cantidades) o línea (tiempos)
+function monthlyChart(points, valueOf, kind, color, formatValue) {
+    const w = 460, h = 180, padL = 8, padR = 8, padT = 22, padB = 26;
+    const vals = points.map(valueOf);
+    const max = Math.max(...vals, 0) || 1;
+    const n = points.length;
+    const step = (w - padL - padR) / n;
+    const y = v => padT + (1 - v / max) * (h - padT - padB);
+    const xC = i => padL + step * i + step / 2;
+    const base = h - padB;
+    let marks = '';
+    if (kind === 'bar') {
+        const bw = Math.min(28, step * 0.6);
+        marks = points.map((p, i) => {
+            const top = y(vals[i]);
+            const hh = Math.max(base - top, 1);
+            const r = Math.min(4, hh / 2, bw / 2);
+            const x0 = xC(i) - bw / 2;
+            return `<g><title>${monthLabel(p.month)}: ${formatValue(vals[i])}</title>
+                <path d="M${x0},${base} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${base} Z" fill="${color}"/>
+                <rect x="${xC(i) - step / 2}" y="${padT}" width="${step}" height="${base - padT}" fill="transparent"/></g>`;
+        }).join('');
+    } else {
+        const path = points.map((p, i) => `${i ? 'L' : 'M'}${xC(i).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(' ');
+        marks = `<path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>` +
+            points.map((p, i) => `<g><title>${monthLabel(p.month)}: ${formatValue(vals[i])}</title>
+                <circle cx="${xC(i).toFixed(1)}" cy="${y(vals[i]).toFixed(1)}" r="4" fill="${color}" stroke="var(--card-bg)" stroke-width="2"/>
+                <rect x="${xC(i) - step / 2}" y="${padT}" width="${step}" height="${base - padT}" fill="transparent"/></g>`).join('');
+    }
+    // Etiqueta solo en el último valor y en el máximo, para no llenar de números
+    const iMax = vals.indexOf(Math.max(...vals));
+    const labelIdx = [...new Set([n - 1, iMax])];
+    const labels = labelIdx.map(i => `<text x="${xC(i).toFixed(1)}" y="${(y(vals[i]) - 7).toFixed(1)}" text-anchor="middle" font-size="11" fill="#cbd5e1">${formatValue(vals[i])}</text>`).join('');
+    const every = Math.ceil(n / 6);
+    const xLabels = points.map((p, i) => (i % every === 0 || i === n - 1)
+        ? `<text x="${xC(i).toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#94a3b8">${monthLabel(p.month)}</text>` : '').join('');
+    return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" style="display: block;">
+        <line x1="${padL}" y1="${base}" x2="${w - padR}" y2="${base}" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+        ${marks}${labels}${xLabels}</svg>`;
+}
+
+function renderMonthly(monthly) {
+    if (!monthly || monthly.length < 2) {
+        return sectionBox('Evolución por mes', '<p class="stats-empty">Hace falta al menos dos meses con sesiones para ver la evolución.</p>');
+    }
+    const body = `
+        <div class="monthly-grid">
+            <div>
+                <div class="kpi-label">Sesiones por mes</div>
+                ${monthlyChart(monthly, p => p.sessions, 'bar', 'var(--accent)', v => String(v))}
+            </div>
+            <div>
+                <div class="kpi-label">Reacción promedio por mes (s)</div>
+                ${monthlyChart(monthly, p => p.avg_reaction_ms / 1000, 'line', 'var(--primary)', v => `${formatNumberAR(v, 2)} s`)}
+            </div>
+        </div>`;
+    return sectionBox('Evolución por mes', body, `<span class="stats-sub">Últimos ${monthly.length} meses con datos</span>`);
+}
+
 function renderDashboard(data) {
     const container = document.getElementById('stats-container');
     const k = data.kpis;
@@ -152,83 +274,59 @@ function renderDashboard(data) {
     const fastPct = Math.round((ranges.fast / totalSpeed) * 100);
     const normalPct = Math.round((ranges.normal / totalSpeed) * 100);
     const slowPct = 100 - fastPct - normalPct;
-
     const hasFilters = Boolean(data.filters?.participant_id || data.filters?.from || data.filters?.to || (data.filters?.deleted && data.filters.deleted !== 'N'));
+    const fast = formatNumberAR(t.fast_ms / 1000, 2);
+    const slow = formatNumberAR(t.slow_ms / 1000, 2);
 
     const html = `
         ${hasFilters ? `
-            <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.875rem;">
-                Mostrando estadísticas filtradas (eventos: <b>${escapeHtml(({N: 'vigentes', Y: 'solo borrados', ALL: 'todos'})[data.filters.deleted || 'N'] || data.filters.deleted)}</b>). <a href="#" onclick="clearFilters(); return false;" style="color: inherit; margin-left: 0.5rem;">Limpiar filtros</a>
+            <div class="stats-filter-note">
+                Mostrando estadísticas filtradas (eventos: <b>${escapeHtml(({N: 'vigentes', Y: 'solo borrados', ALL: 'todos'})[data.filters.deleted || 'N'] || data.filters.deleted)}</b>). <a href="#" onclick="clearFilters(); return false;">Limpiar filtros</a>
             </div>
         ` : ''}
 
-        <!-- TOP KPI CARDS CON COMAS DECIMALES Y FORMATO AR -->
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
-            
+        <div class="stats-kpis">
             <div class="kpi-card">
-                <div class="kpi-label">Total de Sesiones</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #60a5fa; margin-top: 0.25rem;">${k.total_sessions}</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">${k.total_participants} conductor(es) evaluado(s)</div>
+                <div class="kpi-label">Total de sesiones</div>
+                <div class="stats-big" style="color: var(--accent);">${k.total_sessions}</div>
+                <div class="stats-sub">${k.total_participants} conductor(es) evaluado(s)</div>
             </div>
-
             <div class="kpi-card">
-                <div class="kpi-label">Tasa Global de Precisión</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #34d399; margin-top: 0.25rem;">${formatNumberAR(k.accuracy_rate, 1)}%</div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">${k.total_events} eventos evaluados</div>
+                <div class="kpi-label">Precisión global</div>
+                <div class="stats-big" style="color: var(--primary);">${formatNumberAR(k.accuracy_rate, 1)}%</div>
+                <div class="stats-sub">${k.total_events} eventos evaluados</div>
             </div>
-
             <div class="kpi-card">
-                <div class="kpi-label">Reacción Promedio</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #a78bfa; margin-top: 0.25rem;" class="nowrap">${formatNumberAR((k.avg_reaction_ms || 0) / 1000, 2)} <span style="font-size: 1rem; font-weight: 400;">s</span></div>
-                <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" class="nowrap">Récord mínimo: <b style="color: #34d399;">${formatNumberAR((k.min_reaction_ms || 0) / 1000, 2)} s</b></div>
+                <div class="kpi-label">Reacción promedio</div>
+                <div class="stats-big nowrap">${formatNumberAR((k.avg_reaction_ms || 0) / 1000, 2)} <span class="stats-unit">s</span></div>
+                <div class="stats-sub nowrap">Récord: <b style="color: var(--primary);">${formatNumberAR((k.min_reaction_ms || 0) / 1000, 2)} s</b></div>
             </div>
-
             <div class="kpi-card">
-                <div class="kpi-label">Uso de Embrague / Sesión</div>
-                <div style="font-size: 2rem; font-weight: 700; color: #facc15; margin-top: 0.25rem;" class="nowrap">${formatNumberAR(k.avg_clutch_count, 1)} <span style="font-size: 1rem; font-weight: 400;">acc</span></div>
-                <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; white-space: nowrap;">
-                    Tiempo medio accionamiento: <span class="nowrap" style="color: var(--text-main); font-weight: 400;">${formatNumberAR(k.avg_clutch_time_s, 2)} s</span>
-                </div>
+                <div class="kpi-label">Uso de embrague por sesión</div>
+                <div class="stats-big nowrap">${formatNumberAR(k.avg_clutch_count, 1)} <span class="stats-unit">acciones</span></div>
+                <div class="stats-sub nowrap">Tiempo medio: <b>${formatNumberAR(k.avg_clutch_time_s, 2)} s</b></div>
             </div>
         </div>
 
-        <!-- BARRA DE DISTRIBUCION DE VELOCIDADES DE REACCION (UMBRALES CONFIGURABLES) -->
-        <div style="background: rgba(15,23,42,0.4); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                <h3 style="margin: 0; font-size: 1.1rem; color: var(--text-main);">Distribución de Velocidad de Reacción</h3>
-                <span style="font-size: 0.85rem; color: var(--text-muted);">${k.total_events} eventos totales</span>
-            </div>
+        ${renderRiskSummary(data.risk)}
 
-            <!-- Multi-color Progress Bar -->
-            <div style="display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: rgba(0,0,0,0.3); margin-bottom: 1rem;">
-                <div style="width: ${fastPct}%; background: #34d399;" title="Rápido (<${formatNumberAR(t.fast_ms/1000, 2)}s): ${ranges.fast}"></div>
-                <div style="width: ${normalPct}%; background: #60a5fa;" title="Normal (${formatNumberAR(t.fast_ms/1000, 2)}-${formatNumberAR(t.slow_ms/1000, 2)}s): ${ranges.normal}"></div>
-                <div style="width: ${slowPct}%; background: #f87171;" title="Lento (>${formatNumberAR(t.slow_ms/1000, 2)}s): ${ranges.slow}"></div>
+        ${sectionBox('Distribución de velocidad de reacción', `
+            <div class="speed-bar">
+                <div style="width: ${fastPct}%; background: #34d399;" title="Rápido (<${fast} s): ${ranges.fast}"></div>
+                <div style="width: ${normalPct}%; background: var(--accent);" title="Normal (${fast}-${slow} s): ${ranges.normal}"></div>
+                <div style="width: ${slowPct}%; background: #f87171;" title="Lento (>${slow} s): ${ranges.slow}"></div>
             </div>
+            <div class="speed-legend">
+                <span><i style="background: #34d399;"></i>Rápido (&lt;${fast} s): <b>${ranges.fast}</b> (${fastPct}%)</span>
+                <span><i style="background: var(--accent);"></i>Normal (${fast} - ${slow} s): <b>${ranges.normal}</b> (${normalPct}%)</span>
+                <span><i style="background: #f87171;"></i>Lento (&gt;${slow} s): <b>${ranges.slow}</b> (${slowPct}%)</span>
+            </div>`, `<span class="stats-sub">${k.total_events} eventos totales</span>`)}
 
-            <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 0.85rem;">
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <div style="width: 12px; height: 12px; border-radius: 50%; background: #34d399;"></div>
-                    <span>Rápido (&lt;${formatNumberAR(t.fast_ms/1000, 2)} s): <b>${ranges.fast}</b> (${fastPct}%)</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <div style="width: 12px; height: 12px; border-radius: 50%; background: #60a5fa;"></div>
-                    <span>Normal (${formatNumberAR(t.fast_ms/1000, 2)} - ${formatNumberAR(t.slow_ms/1000, 2)} s): <b>${ranges.normal}</b> (${normalPct}%)</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                    <div style="width: 12px; height: 12px; border-radius: 50%; background: #f87171;"></div>
-                    <span>Lento (&gt;${formatNumberAR(t.slow_ms/1000, 2)} s): <b>${ranges.slow}</b> (${slowPct}%)</span>
-                </div>
-            </div>
-        </div>
+        ${renderMonthly(data.monthly)}
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.5rem;">
-            
-            <!-- SECCIÓN: RANKING DE CONDUCTORES -->
-            <div style="background: rgba(15,23,42,0.4); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
-                <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; color: var(--text-main);">
-                    🏆 Ranking de Conductores (Menor Tiempo Reacción)
-                </h3>
+        <div class="stats-two-col">
+            ${sectionBox('Ranking de conductores', `
+                <p class="stats-sub" style="margin: -0.5rem 0 0.5rem;">Ordenado por tiempo promedio ajustado por precisión: los errores suman tiempo.</p>
                 <div class="table-responsive">
                     <table>
                         <thead>
@@ -240,18 +338,11 @@ function renderDashboard(data) {
                                 <th>Precisión</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${renderLeaderboard(data.driver_leaderboard)}
-                        </tbody>
+                        <tbody>${renderLeaderboard(data.driver_leaderboard)}</tbody>
                     </table>
-                </div>
-            </div>
+                </div>`)}
 
-            <!-- SECCIÓN: RENDIMIENTO POR ESTÍMULO -->
-            <div style="background: rgba(15,23,42,0.4); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
-                <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; color: var(--text-main);">
-                    🎯 Desglose por Tipo de Estímulo
-                </h3>
+            ${sectionBox('Desglose por tipo de estímulo', `
                 <div class="table-responsive">
                     <table>
                         <thead>
@@ -262,12 +353,9 @@ function renderDashboard(data) {
                                 <th>Aciertos</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${renderStimulusBreakdown(data.stimulus_breakdown)}
-                        </tbody>
+                        <tbody>${renderStimulusBreakdown(data.stimulus_breakdown)}</tbody>
                     </table>
-                </div>
-            </div>
+                </div>`)}
         </div>
     `;
 
@@ -280,18 +368,18 @@ function renderLeaderboard(drivers) {
     }
 
     return drivers.map((d, index) => {
-        const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
         const avg = formatNumberAR((parseFloat(d.avg_reaction_ms) || 0) / 1000, 2);
         const best = formatNumberAR((parseFloat(d.best_reaction_ms) || 0) / 1000, 2);
-        const acc = formatNumberAR(parseFloat(d.accuracy_pct) || 0, 1);
+        const accVal = parseFloat(d.accuracy_pct) || 0;
+        const pos = index < 3 ? `<span class="rank-pos rank-top">${index + 1}</span>` : `<span class="rank-pos">${index + 1}</span>`;
 
         return `
             <tr>
-                <td data-label="Conductor"><b>${medal}</b> ${escapeHtml(d.name)}</td>
+                <td data-label="Conductor">${pos} ${escapeHtml(d.name)}</td>
                 <td data-label="Pruebas">${d.sessions_count}</td>
-                <td data-label="Promedio (s)"><b style="color: #a78bfa;">${avg} s</b></td>
-                <td data-label="Mejor (s)"><span style="color: #34d399;">${best} s</span></td>
-                <td data-label="Precisión"><span class="badge ${parseFloat(d.accuracy_pct) >= 80 ? 'badge-active' : 'badge-blocked'}">${acc}%</span></td>
+                <td data-label="Promedio (s)"><b>${avg} s</b></td>
+                <td data-label="Mejor (s)">${best} s</td>
+                <td data-label="Precisión"><span class="badge ${precisionBadgeClass(accVal)}">${formatNumberAR(accVal, 1)}%</span></td>
             </tr>
         `;
     }).join('');
@@ -306,15 +394,14 @@ function renderStimulusBreakdown(list) {
         const count = parseInt(s.count) || 0;
         const aciertos = parseInt(s.aciertos) || 0;
         const pctVal = count > 0 ? (aciertos / count) * 100 : 0;
-        const pctStr = formatNumberAR(pctVal, 1);
         const avg = formatNumberAR((parseFloat(s.avg_ms) || 0) / 1000, 2);
 
         return `
             <tr>
                 <td data-label="Estímulo"><b>${escapeHtml(s.stimulus)}</b></td>
                 <td data-label="Evaluaciones">${count}</td>
-                <td data-label="Promedio (s)"><b style="color: #60a5fa;">${avg} s</b></td>
-                <td data-label="Aciertos"><span class="badge ${pctVal >= 80 ? 'badge-active' : 'badge-blocked'}">${aciertos}/${count} (${pctStr}%)</span></td>
+                <td data-label="Promedio (s)"><b>${avg} s</b></td>
+                <td data-label="Aciertos"><span class="badge ${precisionBadgeClass(pctVal)}">${aciertos}/${count} (${formatNumberAR(pctVal, 1)}%)</span></td>
             </tr>
         `;
     }).join('');

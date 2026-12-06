@@ -42,6 +42,65 @@ class StatsModel extends BaseModel
         return !empty($whereConditions) ? 'WHERE ' . implode(' AND ', $whereConditions) : '';
     }
 
+    /**
+     * Resultado del programa: nivel de riesgo de cada conductor según su último scoring
+     * dentro del filtro, y el scoring promedio en % del máximo de cada sesión.
+     */
+    private function getRiskSummary(?int $participantId, ?string $fromDate, ?string $toDate): array
+    {
+        $conditions = [];
+        $params = [];
+        if ($participantId !== null) {
+            $conditions[] = 's.participant_id = :participant_id';
+            $params[':participant_id'] = $participantId;
+        }
+        if ($fromDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $fromDate)) {
+            $conditions[] = 's.tested_at >= :from_date';
+            $params[':from_date'] = $fromDate . ' 00:00:00';
+        }
+        if ($toDate !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/', $toDate)) {
+            $conditions[] = 's.tested_at <= :to_date';
+            $params[':to_date'] = $toDate . ' 23:59:59';
+        }
+        $where = $conditions ? 'AND ' . implode(' AND ', $conditions) : '';
+
+        $scale = (new ScoringModel())->getScale();
+        $sql = "SELECT s.id, s.participant_id, s.tested_at, ss.totalScore, ss.nivel_riesgo,
+                       (SELECT COUNT(*) FROM session_scoring_items si WHERE si.session_id = s.id) AS items
+                  FROM sessions s
+                  JOIN session_scorings ss ON ss.session_id = s.id
+                 WHERE ss.totalScore IS NOT NULL {$where}
+                 ORDER BY s.tested_at DESC, s.id DESC";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        $levels = ['muy_bajo' => 0, 'bajo' => 0, 'medio' => 0, 'alto' => 0];
+        $seen = [];
+        $pctSum = 0.0;
+        $scored = 0;
+        while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
+            $max = (int) $row['items'] > 0 ? $scale['valor_max'] * (int) $row['items'] : $scale['total_max'];
+            if ($max > 0) {
+                $pctSum += (float) $row['totalScore'] / $max * 100;
+                $scored++;
+            }
+            // Cada conductor cuenta una vez, con su scoring más reciente
+            if (!isset($seen[$row['participant_id']])) {
+                $seen[$row['participant_id']] = true;
+                if (isset($levels[$row['nivel_riesgo']])) {
+                    $levels[$row['nivel_riesgo']]++;
+                }
+            }
+        }
+
+        return [
+            'levels' => $levels,
+            'drivers_scored' => count($seen),
+            'sessions_scored' => $scored,
+            'avg_score_pct' => $scored > 0 ? round($pctSum / $scored, 1) : null,
+        ];
+    }
+
     public function getStats(?int $participantId, ?string $fromDate, ?string $toDate, string $deletedFilter): array
     {
         $params = [];
@@ -116,6 +175,35 @@ class StatsModel extends BaseModel
         $stmtDrivers->execute($params);
         $driverLeaderboard = $stmtDrivers->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
+        // Ordenar por tiempo efectivo = promedio ÷ precisión: así alguien rápido pero con
+        // muchos errores no queda primero (400 ms con 100 % = 400; 350 ms con 50 % = 700).
+        foreach ($driverLeaderboard as &$driver) {
+            $acc = (float) $driver['accuracy_pct'];
+            $driver['effective_ms'] = $acc > 0 ? round((float) $driver['avg_reaction_ms'] / ($acc / 100), 1) : null;
+        }
+        unset($driver);
+        usort($driverLeaderboard, function ($a, $b) {
+            if ($a['effective_ms'] === null) return $b['effective_ms'] === null ? 0 : 1;
+            if ($b['effective_ms'] === null) return -1;
+            return $a['effective_ms'] <=> $b['effective_ms'];
+        });
+
+        // Evolución por mes (últimos 12 meses con datos)
+        $sqlMonthly = "SELECT
+                DATE_FORMAT(s.tested_at, '%Y-%m') AS month,
+                COUNT(DISTINCT s.id) AS sessions,
+                AVG(se.time_ms) AS avg_reaction_ms,
+                SUM(CASE WHEN se.result = 'ACIERTO' THEN 1 ELSE 0 END) * 100.0 / COUNT(se.id) AS accuracy_pct
+             FROM session_events se
+             JOIN sessions s ON s.id = se.session_id
+             {$whereClause}
+             GROUP BY month
+             ORDER BY month DESC
+             LIMIT 12";
+        $stmtMonthly = $this->pdo->prepare($sqlMonthly);
+        $stmtMonthly->execute($params);
+        $monthly = array_reverse($stmtMonthly->fetchAll(PDO::FETCH_ASSOC) ?: []);
+
         // Ranges
         $sqlRanges = "SELECT
                 SUM(CASE WHEN se.time_ms < {$fastThreshold} THEN 1 ELSE 0 END) AS fast_count,
@@ -145,6 +233,13 @@ class StatsModel extends BaseModel
             ],
             'stimulus_breakdown' => $stimulusBreakdown,
             'driver_leaderboard' => $driverLeaderboard,
+            'monthly' => array_map(fn($m) => [
+                'month' => $m['month'],
+                'sessions' => (int) $m['sessions'],
+                'avg_reaction_ms' => round((float) $m['avg_reaction_ms'], 1),
+                'accuracy_pct' => round((float) $m['accuracy_pct'], 1),
+            ], $monthly),
+            'risk' => $this->getRiskSummary($participantId, $fromDate, $toDate),
             'speed_ranges' => [
                 'fast' => (int)($speedRanges['fast_count'] ?? 0),
                 'normal' => (int)($speedRanges['normal_count'] ?? 0),

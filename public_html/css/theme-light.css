@@ -121,6 +121,12 @@ html[data-theme="light"] .container .btn[style*="background: transparent"][style
 html[data-theme="light"] .container button[style*="background: transparent"] img,
 html[data-theme="light"] .container .btn[style*="background: transparent"] img { filter: brightness(0) opacity(0.7) !important; }
 
+/* Estadísticas */
+html[data-theme="light"] .stats-box { background: #f8fafc; }
+html[data-theme="light"] .risk-track { background: rgba(15, 23, 42, 0.08); }
+html[data-theme="light"] .badge-warning { color: #a16207; }
+html[data-theme="light"] .rank-pos.rank-top { color: #ffffff; }
+
 /* Botón flotante de tema */
 .theme-toggle {
     position: fixed;
