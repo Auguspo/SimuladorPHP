@@ -347,6 +347,14 @@ async function toggleEventDeletion(eventId, isDeleted) {
 
         // Recargar el detalle de sesión
         loadSession();
+
+        // Al borrar, ofrecer deshacer en el mismo aviso (en vez de buscar el botón Restaurar)
+        if (isDeleted) {
+            showToast('Evento borrado.', 'info', 6000, {
+                label: 'Deshacer',
+                onClick: () => toggleEventDeletion(eventId, false),
+            });
+        }
     } catch (e) {
         console.error('Error al cambiar borrado del evento:', e);
         showToast('Error de conexión al actualizar el evento.', 'error', 5000);

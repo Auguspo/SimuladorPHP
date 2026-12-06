@@ -54,7 +54,8 @@ function renderSummary(sessions) {
     const last = sessions[0]; // vienen ordenadas de la más nueva a la más vieja
     const scored = sessions.filter(s => s.instructor_score !== null);
     const lastScored = scored[0];
-    const best = scored.length ? Math.max(...scored.map(s => s.instructor_score)) : null;
+    // Mejor resultado en proporción al máximo de cada sesión (la escala puede cambiar)
+    const bestSession = scored.length ? scored.reduce((a, b) => (b.instructor_score / (b.score_max || 55)) > (a.instructor_score / (a.score_max || 55)) ? b : a) : null;
     const riskColor = lastScored ? (RISK_COLORS[lastScored.nivel_riesgo] || '#94a3b8') : '#94a3b8';
     const age = sessions.find(s => s.participant_age !== null && s.participant_age !== undefined)?.participant_age;
 
@@ -71,8 +72,8 @@ function renderSummary(sessions) {
             ${tile('Sesiones', sessions.length, `Última: ${formatDateAR(last.tested_at)}`)}
             ${tile('Último perfil',
                 lastScored ? `<span style="color: ${riskColor};">${escapeHtml(lastScored.perfil_asignado || '-')}</span>` : '<span style="color: var(--text-muted);">Sin scoring</span>',
-                lastScored ? `${lastScored.instructor_score} / 55 · ${formatDateAR(lastScored.tested_at)}` : '')}
-            ${tile('Mejor scoring', best !== null ? `${best} / 55` : '-', scored.length ? `${scored.length} sesión(es) con scoring` : '')}
+                lastScored ? `${lastScored.instructor_score} / ${lastScored.score_max || 55} · ${formatDateAR(lastScored.tested_at)}` : '')}
+            ${tile('Mejor scoring', bestSession ? `${bestSession.instructor_score} / ${bestSession.score_max || 55}` : '-', scored.length ? `${scored.length} sesión(es) con scoring` : '')}
         </div>
         ${renderTrend(scored)}`;
 }
@@ -81,13 +82,14 @@ function renderSummary(sessions) {
 function renderTrend(scored) {
     if (scored.length < 2) return '';
     const points = [...scored].reverse();
-    const w = 600, h = 120, pad = 24, max = 55;
+    const w = 600, h = 120, pad = 24;
+    const max = Math.max(...points.map(p => p.score_max || 55));
     const x = i => pad + (i * (w - 2 * pad)) / (points.length - 1);
     const y = v => h - pad - (v / max) * (h - 2 * pad);
     const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.instructor_score).toFixed(1)}`).join(' ');
     const dots = points.map((p, i) => `
         <circle cx="${x(i).toFixed(1)}" cy="${y(p.instructor_score).toFixed(1)}" r="4" fill="${RISK_COLORS[p.nivel_riesgo] || '#94a3b8'}">
-            <title>${formatDateAR(p.tested_at)}: ${p.instructor_score} / 55</title>
+            <title>${formatDateAR(p.tested_at)}: ${p.instructor_score} / ${p.score_max || 55}</title>
         </circle>
         <text x="${x(i).toFixed(1)}" y="${(y(p.instructor_score) - 9).toFixed(1)}" text-anchor="middle" font-size="11" fill="#cbd5e1">${p.instructor_score}</text>`).join('');
     return `
@@ -113,7 +115,7 @@ function renderTable(sessions) {
             <td data-label="#">#${session.id}</td>
             <td data-label="Fecha">${formatDateAR(session.tested_at)}</td>
             <td data-label="Eventos">${session.events_count}${session.events_count ? ` <span style="color: var(--text-muted); font-size: 0.8rem;">(${Math.round((session.aciertos_count / session.events_count) * 100)}% aciertos)</span>` : ''}</td>
-            <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / 55' : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
+            <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / ' + (session.score_max ?? 55) : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
             <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 600;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
             <td data-label="Detalle"><a href="/sesion/${session.id}" class="btn" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Ver</a></td>
         </tr>

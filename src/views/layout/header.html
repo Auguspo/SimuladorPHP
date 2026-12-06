@@ -16,6 +16,15 @@ if ($userLastName !== '') {
 if ($initials === '') {
     $initials = 'U';
 }
+
+// Sección de /documentacion que explica la pantalla actual (botón "?")
+$helpAnchors = [
+    'home' => 'g-sesiones',
+    'participantes' => 'g-participantes',
+    'estadisticas' => 'g-estadisticas',
+    'opciones' => 'g-cuenta',
+];
+$helpHref = '/documentacion#' . ($helpAnchor ?? ($helpAnchors[$activeMenu ?? ''] ?? 'g-flujo'));
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -37,8 +46,12 @@ if ($initials === '') {
     <div class="topbar">
         <div style="display: flex; align-items: center; gap: 1rem;">
             <a href="/"><img src="/assets/img/Simulador%20fluo.svg" alt="Simulador Logo" class="header-logo" /></a>
+            <button type="button" class="nav-toggle" aria-label="Abrir menú" aria-expanded="false" aria-controls="mainNav"
+                onclick="const n = document.getElementById('mainNav'); const open = n.classList.toggle('open'); this.setAttribute('aria-expanded', open);">
+                <img src="/assets/icons/menuWhite.svg" alt="" width="24" height="24" />
+            </button>
         </div>
-        <nav class="nav">
+        <nav class="nav" id="mainNav">
             <a href="/" class="<?= ($activeMenu ?? '') === 'home' ? 'active' : '' ?>">Sesiones</a>
             <a href="/participantes" class="<?= ($activeMenu ?? '') === 'participantes' ? 'active' : '' ?>">Participantes</a>
             <a href="/estadisticas" class="<?= ($activeMenu ?? '') === 'estadisticas' ? 'active' : '' ?>">Estadísticas</a>
@@ -48,9 +61,10 @@ if ($initials === '') {
                 <div class="avatar-circle" title="<?= htmlspecialchars(trim($userFirstName . ' ' . $userLastName)) ?>">
                     <?= htmlspecialchars($initials) ?>
                 </div>
-                <span>Menú</span>
+                <span>Mi cuenta</span>
             </a>
-            
+            <a href="<?= htmlspecialchars($helpHref) ?>" class="nav-help" title="Ayuda sobre esta pantalla" aria-label="Ayuda sobre esta pantalla">?</a>
+            <a href="/logout" class="nav-logout" title="Cerrar sesión">Salir</a>
         </nav>
     </div>
     <div class="container">

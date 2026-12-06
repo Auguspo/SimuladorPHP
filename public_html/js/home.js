@@ -99,7 +99,7 @@ function renderTable(sessions) {
                 <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(session.participant_dni)}</div>
             </td>
             <td data-label="Edad">${session.participant_age ?? '-'}</td>
-            <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / 55' : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
+            <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / ' + (session.score_max ?? 55) : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
             <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 600;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
             <td data-label="Comentario">${escapeHtml(session.participant_comment || '-')}</td>
             <td data-label="Eventos">${session.events_count}</td>

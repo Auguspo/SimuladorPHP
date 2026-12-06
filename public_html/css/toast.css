@@ -54,6 +54,22 @@
     line-height: 1.35;
 }
 
+.toast-action {
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--primary, #71ff00);
+    color: var(--primary, #71ff00);
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.toast-action:hover {
+    background: rgba(113, 255, 0, 0.1);
+}
+
 .toast-close {
     flex-shrink: 0;
     background: transparent;

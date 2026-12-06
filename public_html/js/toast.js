@@ -6,7 +6,7 @@
  *   showToast('Atención', 'warning', 4000);
  *   showToast('Información', 'info', 4000);
  */
-window.showToast = function(message, type = 'error', duration = 5000) {
+window.showToast = function(message, type = 'error', duration = 5000, action = null) {
     if (!message) return;
 
     let container = document.getElementById('toast-container');
@@ -31,6 +31,19 @@ window.showToast = function(message, type = 'error', duration = 5000) {
         '<div class="toast-icon">' + (icons[type] || icons.error) + '</div>' +
         '<div class="toast-message">' + String(message).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</div>' +
         '<button class="toast-close" aria-label="Cerrar">✕</button>';
+
+    // Acción opcional dentro del toast, por ejemplo { label: 'Deshacer', onClick: fn }
+    if (action && action.label && typeof action.onClick === 'function') {
+        const btnAction = document.createElement('button');
+        btnAction.type = 'button';
+        btnAction.className = 'toast-action';
+        btnAction.textContent = action.label;
+        btnAction.addEventListener('click', function() {
+            action.onClick();
+            toast.remove();
+        });
+        toast.insertBefore(btnAction, toast.querySelector('.toast-close'));
+    }
 
     const btnClose = toast.querySelector('.toast-close');
     btnClose.addEventListener('click', function() {
