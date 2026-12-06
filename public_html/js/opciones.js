@@ -38,15 +38,60 @@ function toggleCreateUserForm() {
     el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
 
-function promptResetPassword(userId, username) {
-    const newPwd = prompt('Ingresa la nueva contrase\u00f1a para el usuario (' + username + '):');
-    if (newPwd && newPwd.trim().length >= 6) {
-        document.getElementById('reset_target_user_id').value = userId;
-        document.getElementById('reset_new_password').value = newPwd.trim();
-        document.getElementById('resetPasswordForm').submit();
-    } else if (newPwd !== null) {
+// Reset de contraseña con modal propio: campo oculto, confirmación y opción de mostrar
+function openResetPasswordModal(btn) {
+    document.getElementById('reset_target_user_id').value = btn.dataset.userId;
+    document.getElementById('resetPasswordUser').textContent = btn.dataset.username;
+    ['resetPwd1', 'resetPwd2'].forEach(id => {
+        const el = document.getElementById(id);
+        el.value = '';
+        el.type = 'password';
+    });
+    document.getElementById('resetPwdShow').checked = false;
+    document.getElementById('resetPasswordModal').style.display = 'flex';
+    document.getElementById('resetPwd1').focus();
+}
+
+function closeResetPasswordModal() {
+    document.getElementById('resetPasswordModal').style.display = 'none';
+}
+
+function submitResetPassword() {
+    const pwd1 = document.getElementById('resetPwd1').value.trim();
+    const pwd2 = document.getElementById('resetPwd2').value.trim();
+    if (pwd1.length < 6) {
         showToast('La contraseña debe tener al menos 6 caracteres.', 'error', 4000);
+        return;
     }
+    if (pwd1 !== pwd2) {
+        showToast('Las contraseñas no coinciden.', 'error', 4000);
+        return;
+    }
+    document.getElementById('reset_new_password').value = pwd1;
+    document.getElementById('resetPasswordForm').submit();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('resetPwdShow')?.addEventListener('change', (e) => {
+        ['resetPwd1', 'resetPwd2'].forEach(id => {
+            document.getElementById(id).type = e.target.checked ? 'text' : 'password';
+        });
+    });
+    document.getElementById('resetPwd2')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') submitResetPassword();
+    });
+});
+
+// Bloquear usuario: confirma con el modal propio y recién ahí envía el formulario
+function confirmBlockUser(btn) {
+    window.statusModal(
+        'Bloquear usuario',
+        `"${btn.dataset.username}" no va a poder ingresar hasta que lo desbloquees.`,
+        false,
+        true,
+        (confirmed) => { if (confirmed) btn.form.submit(); }
+    );
+    return false;
 }
 
 function validatePasswordUpdate(form) {
@@ -188,9 +233,17 @@ function editProfile(profile) {
     openProfileModal(profile);
 }
 
-async function deleteProfile(id, name) {
-    if (!confirm(`¿Estás seguro de que deseas eliminar el perfil "${name}"?`)) return;
+function deleteProfile(id, name) {
+    window.statusModal(
+        'Eliminar perfil',
+        `¿Eliminar el perfil "${name}"?`,
+        false,
+        true,
+        (confirmed) => { if (confirmed) doDeleteProfile(id); }
+    );
+}
 
+async function doDeleteProfile(id) {
     try {
         const response = await fetch(`/api/driver_profiles.php?id=${id}`, {
             method: 'POST',
@@ -218,4 +271,20 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target === modal) closeProfileModal();
         });
     }
+});
+
+// Checklist: selector de grupo con opción "+ Nuevo grupo…"
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.checklist-grupo-select').forEach((select) => {
+        const input = select.parentElement.querySelector('.checklist-grupo-nuevo');
+        if (!input) return;
+        const sync = () => {
+            const isNew = select.value === '__nuevo__';
+            input.style.display = isNew ? 'block' : 'none';
+            input.required = isNew;
+            if (isNew) input.focus();
+        };
+        select.addEventListener('change', sync);
+        sync();
+    });
 });

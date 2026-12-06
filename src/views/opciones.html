@@ -282,7 +282,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                                                 <input type="hidden" name="action" value="toggle_status" />
                                                 <input type="hidden" name="target_user_id" value="<?= $u['id'] ?>" />
                                                 <?php if ($isActive): ?>
-                                                    <button type="submit" style="background: transparent; border: 1px solid #f87171; color: #f87171; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" onclick="return confirm('¿Deseas bloquear a este usuario?')">Bloquear</button>
+                                                    <button type="submit" style="background: transparent; border: 1px solid #f87171; color: #f87171; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" data-username="<?= htmlspecialchars($u['name']) ?>" onclick="return confirmBlockUser(this)">Bloquear</button>
                                                 <?php else: ?>
                                                     <button type="submit" style="background: transparent; border: 1px solid #34d399; color: #34d399; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;">Desbloquear</button>
                                                 <?php endif; ?>
@@ -290,7 +290,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                                         <?php endif; ?>
 
                                         <?php if (!$isMaster || $role === 'master'): ?>
-                                            <button type="button" style="background: transparent; border: 1px solid #60a5fa; color: #60a5fa; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" onclick="promptResetPassword(<?= $u['id'] ?>, '<?= htmlspecialchars($u['name']) ?>')">Clave</button>
+                                            <button type="button" style="background: transparent; border: 1px solid #60a5fa; color: #60a5fa; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" data-user-id="<?= (int) $u['id'] ?>" data-username="<?= htmlspecialchars($u['name']) ?>" onclick="openResetPasswordModal(this)">Clave</button>
                                         <?php endif; ?>
                                     </div>
                                 </td>
@@ -306,6 +306,29 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                 <input type="hidden" id="reset_target_user_id" name="target_user_id" value="" />
                 <input type="hidden" id="reset_new_password" name="new_password" autocomplete="new-password" value="" />
             </form>
+
+            <!-- Modal para elegir la nueva contraseña de un usuario -->
+            <div id="resetPasswordModal" class="modal status-modal" role="dialog" aria-modal="true" aria-labelledby="resetPasswordTitle" style="display: none;">
+                <div class="card status-modal-card" style="text-align: left;">
+                    <h2 id="resetPasswordTitle" class="status-modal-title">Nueva contraseña</h2>
+                    <p class="status-modal-text" style="margin-bottom: 1rem;">Usuario: <b id="resetPasswordUser" style="color: var(--text-main);"></b></p>
+                    <div class="form-group" style="margin-bottom: 1rem;">
+                        <label for="resetPwd1">Nueva contraseña (mínimo 6 caracteres)</label>
+                        <input type="password" id="resetPwd1" autocomplete="new-password" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0.5rem;">
+                        <label for="resetPwd2">Repetir contraseña</label>
+                        <input type="password" id="resetPwd2" autocomplete="new-password" />
+                    </div>
+                    <label style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-muted); font-size: 0.85rem; cursor: pointer; margin-bottom: 1.25rem;">
+                        <input type="checkbox" id="resetPwdShow" /> Mostrar contraseña
+                    </label>
+                    <div class="status-modal-actions" style="justify-content: flex-end;">
+                        <button type="button" class="btn btn-secondary" onclick="closeResetPasswordModal()">Cancelar</button>
+                        <button type="button" class="btn btn-primary" onclick="submitResetPassword()">Guardar</button>
+                    </div>
+                </div>
+            </div>
 
         </div>
     </div>
@@ -389,7 +412,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                                 <td style="padding: 1rem 0.5rem; text-align: right;">
                                     <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
                                         <button type="button" style="background: transparent; border: 1px solid #60a5fa; color: #60a5fa; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" onclick="editProfile(<?= htmlspecialchars(json_encode($p, JSON_UNESCAPED_UNICODE)) ?>)">Editar</button>
-                                        <button type="button" style="background: transparent; border: 1px solid #f87171; color: #f87171; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" onclick="deleteProfile(<?= $p['id'] ?>, '<?= htmlspecialchars($p['nombre']) ?>')">Eliminar</button>
+                                        <button type="button" style="background: transparent; border: 1px solid #f87171; color: #f87171; border-radius: 4px; padding: 0.25rem 0.5rem; font-size: 0.8rem; cursor: pointer;" data-name="<?= htmlspecialchars($p['nombre']) ?>" onclick="deleteProfile(<?= (int) $p['id'] ?>, this.dataset.name)">Eliminar</button>
                                     </div>
                                 </td>
                             </tr>
@@ -610,7 +633,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
             <h2 style="margin: 0; font-size: 1.5rem; color: white;">Checklist de reevaluación</h2>
             <p style="color: var(--text-muted); font-size: 0.95rem; margin: 0.25rem 0 1.5rem 0;">
                 Aptitudes que el instructor marca luego del reentrenamiento. Para aprobar, todas las <strong style="color: #f87171;">críticas</strong> activas deben estar marcadas.
-                Los ítems no se borran: se desactivan, así los checklists ya guardados siguen mostrando su nombre. Completá la última fila para agregar uno nuevo.
+                Los ítems no se borran: se desactivan, así los checklists ya guardados siguen mostrando su nombre. Completá la última fila para agregar uno nuevo. Elegí el grupo de la lista o usá «+ Nuevo grupo…» para crear otro.
             </p>
             <div style="overflow-x: auto;">
             <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
@@ -625,6 +648,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     </tr>
                 </thead>
                 <tbody>
+                <?php $checklistGroups = array_values(array_unique(array_filter(array_map(fn($r) => (string) $r['grupo'], $rulesData['checklistItems']), 'strlen'))); ?>
                 <?php $rows = $rulesData['checklistItems']; $rows[] = ['id' => 0, 'clave' => '', 'grupo' => '', 'nombre' => '', 'descripcion' => '', 'critico' => false, 'orden' => count($rows) + 1, 'activo' => true]; ?>
                 <?php foreach ($rows as $i => $it): $n = 'items[' . $i . ']'; ?>
                     <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);<?= $it['activo'] ? '' : ' opacity: 0.5;' ?>">
@@ -633,7 +657,16 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                             <input type="hidden" name="<?= $n ?>[clave]" value="<?= htmlspecialchars($it['clave']) ?>" />
                             <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $it['orden'] ?>" min="0" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
                         </td>
-                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[grupo]" value="<?= htmlspecialchars($it['grupo']) ?>" placeholder="<?= $it['id'] ? '' : 'Nuevo: grupo' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
+                        <td style="padding: 0.4rem;">
+                            <select name="<?= $n ?>[grupo]" class="checklist-grupo-select" style="width: 100%; padding: 0.7rem; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                                <?php if ($it['grupo'] === ''): ?><option value="" selected>— Elegir grupo —</option><?php endif; ?>
+                                <?php foreach ($checklistGroups as $g): ?>
+                                    <option value="<?= htmlspecialchars($g) ?>" <?= $g === $it['grupo'] ? 'selected' : '' ?>><?= htmlspecialchars($g) ?></option>
+                                <?php endforeach; ?>
+                                <option value="__nuevo__">+ Nuevo grupo…</option>
+                            </select>
+                            <input type="text" name="<?= $n ?>[grupo_nuevo]" class="checklist-grupo-nuevo" maxlength="120" placeholder="Nombre del nuevo grupo" style="display: none; width: 100%; margin-top: 0.4rem; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        </td>
                         <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars($it['nombre']) ?>" placeholder="<?= $it['id'] ? '' : 'Nuevo: aptitud' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
                         <td style="padding: 0.4rem;"><textarea name="<?= $n ?>[descripcion]" rows="2" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"><?= htmlspecialchars((string) $it['descripcion']) ?></textarea></td>
                         <td style="padding: 0.4rem; text-align: center;"><input type="checkbox" name="<?= $n ?>[critico]" value="1" <?= $it['critico'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /></td>

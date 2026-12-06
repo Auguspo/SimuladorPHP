@@ -105,6 +105,21 @@ class RetrainingChecklistModel extends BaseModel
         $clean = [];
         $claves = [];
 
+        // Grupos elegidos del selector: un grupo nuevo escrito con otra variante
+        // (mayúsculas, tildes, espacios) se unifica con el que ya existe.
+        $groupMap = [];
+        foreach ($rows as $row) {
+            $g = (string) ($row['grupo'] ?? '');
+            if ($g === '' || $g === '__nuevo__') {
+                continue;
+            }
+            $g = preg_replace('/\s+/u', ' ', trim($g)) ?? $g;
+            $key = $this->groupKey($g);
+            if (!isset($groupMap[$key])) {
+                $groupMap[$key] = mb_substr($g, 0, 120);
+            }
+        }
+
         foreach ($rows as $i => $row) {
             $nombre = trim((string) ($row['nombre'] ?? ''));
             $id = (int) ($row['id'] ?? 0);
@@ -128,10 +143,21 @@ class RetrainingChecklistModel extends BaseModel
                 continue;
             }
             $claves[$clave] = true;
+            $grupo = (string) ($row['grupo'] ?? '');
+            if ($grupo === '__nuevo__') {
+                $grupo = (string) ($row['grupo_nuevo'] ?? '');
+            }
+            $grupo = mb_substr(preg_replace('/\s+/u', ' ', trim($grupo)) ?: 'General', 0, 120);
+            $groupKey = $this->groupKey($grupo);
+            if (isset($groupMap[$groupKey])) {
+                $grupo = $groupMap[$groupKey];
+            } else {
+                $groupMap[$groupKey] = $grupo;
+            }
             $clean[] = [
                 'id' => $id,
                 'clave' => $clave,
-                'grupo' => mb_substr(trim((string) ($row['grupo'] ?? '')) ?: 'General', 0, 120),
+                'grupo' => $grupo,
                 'nombre' => mb_substr($nombre, 0, 160),
                 'descripcion' => trim((string) ($row['descripcion'] ?? '')),
                 'critico' => !empty($row['critico']) ? 1 : 0,
@@ -176,6 +202,21 @@ class RetrainingChecklistModel extends BaseModel
             return ['No se pudo guardar el checklist (¿clave duplicada?).'];
         }
         return [];
+    }
+
+    /** Clave de comparación de grupos: sin tildes, minúsculas y espacios colapsados. */
+    private function groupKey(string $grupo): string
+    {
+        $s = preg_replace('/\s+/u', ' ', trim($grupo)) ?? '';
+        if (class_exists('Normalizer')) {
+            $n = \Normalizer::normalize($s, \Normalizer::FORM_D);
+            if ($n !== false) {
+                $s = preg_replace('/\p{Mn}+/u', '', $n) ?? $s;
+            }
+        } else {
+            $s = $this->ascii($s);
+        }
+        return mb_strtolower($s);
     }
 
     private function ascii(string $s): string
