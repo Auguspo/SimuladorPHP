@@ -83,7 +83,8 @@ class SessionModel extends BaseModel
                  ss.estado_certificacion,
                  ss.requiere_reentrenamiento,
                  (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count,
-                 (SELECT SUM(time_ms) FROM session_events se WHERE se.session_id = s.id) AS total_reaction_ms
+                 (SELECT SUM(time_ms) FROM session_events se WHERE se.session_id = s.id) AS total_reaction_ms,
+                 (SELECT COUNT(*) FROM session_scoring_items si WHERE si.session_id = s.id) AS scoring_items_count
             FROM sessions s
             JOIN participants p ON p.id = s.participant_id
             LEFT JOIN clutch_metrics cm ON cm.session_id = s.id
@@ -121,6 +122,7 @@ class SessionModel extends BaseModel
                 'clutch_total_time_s' => $row['clutch_total_time_s'] !== null ? (float) $row['clutch_total_time_s'] : null,
                 'events_count' => (int) $row['events_count'],
                 'total_reaction_ms' => $row['total_reaction_ms'] !== null ? (int) $row['total_reaction_ms'] : 0,
+                'scoring_items_count' => (int) $row['scoring_items_count'],
             ];
         }
 
@@ -201,9 +203,10 @@ class SessionModel extends BaseModel
     /** Sesión ya cargada con el mismo id del ESP32 (o null). */
     public function findByDeviceSessionId(string $deviceSessionId, bool $forUpdate = false): ?array
     {
-        $sql = 'SELECT s.id, s.external_id, s.participant_id,
+        $sql = 'SELECT s.id, s.external_id, s.participant_id, s.tested_at, p.dni AS participant_dni,
                        (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count
-                FROM sessions s WHERE s.device_session_id = :device_id';
+                FROM sessions s JOIN participants p ON p.id = s.participant_id
+                WHERE s.device_session_id = :device_id';
         if ($forUpdate) {
             $sql .= ' FOR UPDATE';
         }
@@ -254,7 +257,8 @@ class SessionModel extends BaseModel
                    ss.estado_certificacion,
                    ss.requiere_reentrenamiento,
                    (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count,
-                   (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id AND se.result = 'ACIERTO') AS aciertos_count
+                   (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id AND se.result = 'ACIERTO') AS aciertos_count,
+                   (SELECT COUNT(*) FROM session_scoring_items si WHERE si.session_id = s.id) AS scoring_items_count
             FROM sessions s
             JOIN participants p ON p.id = s.participant_id
             LEFT JOIN session_scorings ss ON s.id = ss.session_id
@@ -278,7 +282,8 @@ class SessionModel extends BaseModel
                 'estado_certificacion' => $row['estado_certificacion'],
                 'requiere_reentrenamiento' => !empty($row['requiere_reentrenamiento']),
                 'events_count' => (int) $row['events_count'],
-                'aciertos_count' => (int) $row['aciertos_count']
+                'aciertos_count' => (int) $row['aciertos_count'],
+                'scoring_items_count' => (int) $row['scoring_items_count'],
             ];
         }
         return $sessions;

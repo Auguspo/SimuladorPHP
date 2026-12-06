@@ -257,6 +257,19 @@ class TelemetryController extends ApiController
 
             $existing = $deviceSessionId !== null ? $sessionModel->findByDeviceSessionId($deviceSessionId, true) : null;
 
+            // El ESP32 sin hora de internet arma el id con el tiempo desde que arrancó, así que
+            // puede repetirse entre reinicios. Si el id coincide pero es otro conductor y otra
+            // fecha, no es un reenvío: es una sesión nueva con id repetido. Se guarda con un id
+            // derivado (id + hash del DNI) para no descartarla y para que su propio reenvío
+            // siga detectándose como duplicado.
+            if ($existing !== null
+                && (string) $existing['participant_dni'] !== $participantDni
+                && (string) $existing['tested_at'] !== $testedAt
+            ) {
+                $deviceSessionId = substr($deviceSessionId, 0, 21) . '-' . substr(md5($participantDni), 0, 10);
+                $existing = $sessionModel->findByDeviceSessionId($deviceSessionId, true);
+            }
+
             if ($existing !== null && $policy !== 'reemplazar') {
                 // Reenvío de una sesión ya cargada: no se duplica.
                 $pdo->commit();

@@ -3,9 +3,25 @@ require_once __DIR__ . '/bootstrap.php';
 require_once PROJECT_ROOT . '/private/auth.php';
 
 use App\Controllers\PageController;
+use App\Models\SessionModel;
 
-$sessionId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+$rawId = isset($_GET['id']) ? trim((string) $_GET['id']) : '';
 $ver = isset($_GET['ver']) ? (string) $_GET['ver'] : '';
+$sessionId = ctype_digit($rawId) ? (int) $rawId : 0;
+
+// El id puede ser el interno (numérico) o el external_id del dispositivo (hexadecimal).
+// Antes se casteaba a int y "6750A1B2..." abría la sesión interna 6750, que es de otro conductor.
+// Ahora se resuelve el id real y se redirige a la URL canónica con el id interno.
+if ($rawId !== '' && !ctype_digit($rawId)) {
+    $resolved = (new SessionModel())->getByIdOrExternal($rawId);
+    if ($resolved === null) {
+        $sessionId = 0; // la vista muestra "sesión no encontrada"
+    } else {
+        $target = '/sesion/' . (int) $resolved['id'] . ($ver === 'perfil' ? '/perfil' : '');
+        header('Location: ' . $target, true, 301);
+        exit;
+    }
+}
 
 // Rutas canónicas:
 //   /sesion/{id}         -> detalle de la sesión

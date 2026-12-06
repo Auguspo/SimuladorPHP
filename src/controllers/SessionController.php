@@ -51,7 +51,7 @@ class SessionController extends ApiController
             $result = $this->sessionModel->getLatest($page, $limit, $search, $filters);
             $this->jsonResponse(200, [
                 'ok' => true,
-                'sessions' => $result['data'],
+                'sessions' => $this->withScoreMax($result['data']),
                 'total' => $result['total'],
                 'page' => $result['page'],
                 'limit' => $result['limit'],
@@ -87,6 +87,21 @@ class SessionController extends ApiController
         }
     }
 
+    /**
+     * Agrega 'score_max' a cada sesión: puntaje máximo por aptitud × aptitudes con las que
+     * se puntuó esa sesión (o las vigentes si todavía no tiene scoring). Reemplaza el "/ 55" fijo.
+     */
+    private function withScoreMax(array $sessions): array
+    {
+        $scale = (new ScoringModel())->getScale();
+        foreach ($sessions as &$session) {
+            $items = (int) ($session['scoring_items_count'] ?? 0);
+            $session['score_max'] = $items > 0 ? $scale['valor_max'] * $items : $scale['total_max'];
+        }
+        unset($session);
+        return $sessions;
+    }
+
     public function getByParticipant(?string $participantId): void
     {
         if ($participantId === null || !ctype_digit($participantId)) {
@@ -102,7 +117,7 @@ class SessionController extends ApiController
                 $participantName = $sessions[0]['participant_name'];
             }
             
-            $this->jsonResponse(200, ['ok' => true, 'participant_name' => $participantName, 'sessions' => $sessions]);
+            $this->jsonResponse(200, ['ok' => true, 'participant_name' => $participantName, 'sessions' => $this->withScoreMax($sessions)]);
         } catch (Throwable $exception) {
             error_log($exception->getMessage());
             $this->jsonResponse(500, ['ok' => false, 'error' => 'Error interno al obtener la sesión']);
