@@ -768,3 +768,103 @@ tr.row-link:focus-visible {
     justify-content: center;
     gap: 0.75rem;
 }
+
+
+/* ==========================================
+   Componentes reutilizables (antes eran estilos inline repetidos).
+   Van al final para ganar a las reglas globales de input/select/label.
+   ========================================== */
+
+/* Etiqueta de campo en mayúsculas */
+label.label-caps, .label-caps {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+.label-caps--spaced {
+    letter-spacing: 0.05em;
+}
+label.label-mini, .label-mini {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+/* Campo de formulario de Opciones / Perfil */
+input.field, select.field, textarea.field {
+    width: 100%;
+    padding: 0.85rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: white;
+    outline: none;
+    transition: border-color 0.2s;
+}
+input.field--compact, select.field--compact, textarea.field--compact {
+    padding: 0.7rem;
+}
+input.field--readonly, select.field--readonly, textarea.field--readonly {
+    background: rgba(0, 0, 0, 0.2);
+    border-color: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
+
+/* Encabezado de tabla en mayúsculas (tablas de Opciones) */
+th.th-caps {
+    padding: 1rem 0.5rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+}
+
+/* Tarjetas de datos del detalle de sesión */
+.info-tile {
+    background: rgba(15, 23, 42, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+.info-tile-icon {
+    flex-shrink: 0;
+    width: 40px;
+    display: flex;
+    justify-content: center;
+}
+.info-tile-img {
+    width: 32px;
+    height: 32px;
+    opacity: 0.9;
+}
+label.tile-label, .tile-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin-bottom: 0.1rem;
+}
+
+/* Tarjetas KPI de Estadísticas */
+.kpi-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+}
+.kpi-label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    font-weight: 600;
+}

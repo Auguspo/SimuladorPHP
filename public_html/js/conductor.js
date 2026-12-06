@@ -83,15 +83,16 @@ function renderTrend(scored) {
     if (scored.length < 2) return '';
     const points = [...scored].reverse();
     const w = 600, h = 120, pad = 24;
-    const max = Math.max(...points.map(p => p.score_max || 55));
+    // Se grafica el porcentaje del máximo de cada sesión (la escala puede cambiar entre sesiones)
+    const ratio = p => p.instructor_score / (p.score_max || 55);
     const x = i => pad + (i * (w - 2 * pad)) / (points.length - 1);
-    const y = v => h - pad - (v / max) * (h - 2 * pad);
-    const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.instructor_score).toFixed(1)}`).join(' ');
+    const y = r => h - pad - r * (h - 2 * pad);
+    const path = points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(ratio(p)).toFixed(1)}`).join(' ');
     const dots = points.map((p, i) => `
-        <circle cx="${x(i).toFixed(1)}" cy="${y(p.instructor_score).toFixed(1)}" r="4" fill="${RISK_COLORS[p.nivel_riesgo] || '#94a3b8'}">
+        <circle cx="${x(i).toFixed(1)}" cy="${y(ratio(p)).toFixed(1)}" r="4" fill="${RISK_COLORS[p.nivel_riesgo] || '#94a3b8'}">
             <title>${formatDateAR(p.tested_at)}: ${p.instructor_score} / ${p.score_max || 55}</title>
         </circle>
-        <text x="${x(i).toFixed(1)}" y="${(y(p.instructor_score) - 9).toFixed(1)}" text-anchor="middle" font-size="11" fill="#cbd5e1">${p.instructor_score}</text>`).join('');
+        <text x="${x(i).toFixed(1)}" y="${(y(ratio(p)) - 9).toFixed(1)}" text-anchor="middle" font-size="11" fill="#cbd5e1">${p.instructor_score}</text>`).join('');
     return `
         <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.25rem; margin-top: 1rem;">
             <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Evolución del scoring</div>

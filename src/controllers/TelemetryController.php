@@ -30,6 +30,22 @@ class TelemetryController extends ApiController
         return '';
     }
 
+    /**
+     * ¿Los eventos recibidos son los mismos que ya tiene guardados la sesión?
+     * Sirve para distinguir un reenvío de una sesión nueva cuyo id se repitió
+     * (el mismo conductor evaluado otra vez tras un reinicio del ESP32 sin hora).
+     */
+    private function sameEvents(int $sessionId, array $events): bool
+    {
+        $stmt = db()->prepare('SELECT event_number, time_ms FROM session_events WHERE session_id = :id ORDER BY event_number');
+        $stmt->execute([':id' => $sessionId]);
+        $stored = array_map(fn($r) => (int) $r['event_number'] . ':' . (int) $r['time_ms'], $stmt->fetchAll(\PDO::FETCH_ASSOC));
+        $incoming = array_map(fn($e) => (int) $e['number'] . ':' . (int) $e['time_ms'], $events);
+        sort($incoming);
+        sort($stored);
+        return $stored === $incoming;
+    }
+
     private function authorized(string $header): bool
     {
         if ($header === '') return false;
@@ -258,13 +274,14 @@ class TelemetryController extends ApiController
             $existing = $deviceSessionId !== null ? $sessionModel->findByDeviceSessionId($deviceSessionId, true) : null;
 
             // El ESP32 sin hora de internet arma el id con el tiempo desde que arrancó, así que
-            // puede repetirse entre reinicios. Si el id coincide pero es otro conductor y otra
-            // fecha, no es un reenvío: es una sesión nueva con id repetido. Se guarda con un id
+            // puede repetirse entre reinicios. Si el id coincide pero cambia la fecha y además
+            // cambia el conductor o los eventos, no es un reenvío: es una sesión nueva con id repetido. Se guarda con un id
             // derivado (id + hash del DNI) para no descartarla y para que su propio reenvío
             // siga detectándose como duplicado.
             if ($existing !== null
-                && (string) $existing['participant_dni'] !== $participantDni
                 && (string) $existing['tested_at'] !== $testedAt
+                && ((string) $existing['participant_dni'] !== $participantDni
+                    || !$this->sameEvents((int) $existing['id'], $normalizedEvents))
             ) {
                 $deviceSessionId = substr($deviceSessionId, 0, 21) . '-' . substr(md5($participantDni), 0, 10);
                 $existing = $sessionModel->findByDeviceSessionId($deviceSessionId, true);

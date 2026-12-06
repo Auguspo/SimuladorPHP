@@ -145,35 +145,35 @@ function renderSession(session, deletedFilter) {
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem;">
             
             <!-- Conductor -->
-            <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
-                <div style="flex-shrink: 0; width: 40px; display: flex; justify-content: center;">
-                    <img src="/assets/icons/personaWhite.svg" style="width: 32px; height: 32px; opacity: 0.9;" />
+            <div class="info-tile">
+                <div class="info-tile-icon">
+                    <img src="/assets/icons/personaWhite.svg" class="info-tile-img" />
                 </div>
                 <div style="display: flex; flex-direction: column;">
-                    <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">Conductor</label>
+                    <label class="tile-label">Conductor</label>
                     <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${escapeHtml(session.participant_name)}</span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">DNI: ${escapeHtml(session.participant_dni)}</span>
                 </div>
             </div>
             
             <!-- Fecha -->
-            <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
-                <div style="flex-shrink: 0; width: 40px; display: flex; justify-content: center;">
-                    <img src="/assets/icons/calendarioWhite.svg" style="width: 32px; height: 32px; opacity: 0.9;" />
+            <div class="info-tile">
+                <div class="info-tile-icon">
+                    <img src="/assets/icons/calendarioWhite.svg" class="info-tile-img" />
                 </div>
                 <div style="display: flex; flex-direction: column;">
-                    <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">Fecha de prueba</label>
+                    <label class="tile-label">Fecha de prueba</label>
                     <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${formatDateAR(session.tested_at)}</span>
                 </div>
             </div>
             
             <!-- Demografia -->
-            <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
-                <div style="flex-shrink: 0; width: 40px; display: flex; justify-content: center;">
-                    <img src="/assets/icons/groupWhite.svg" style="width: 32px; height: 32px; opacity: 0.9;" />
+            <div class="info-tile">
+                <div class="info-tile-icon">
+                    <img src="/assets/icons/groupWhite.svg" class="info-tile-img" />
                 </div>
                 <div style="display: flex; flex-direction: column;">
-                    <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">Demograf&iacute;a</label>
+                    <label class="tile-label">Demograf&iacute;a</label>
                     <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">Edad: ${session.participant_age ?? '-'}</span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">Peso: ${session.participant_weight_kg !== null ? formatNumberAR(session.participant_weight_kg, 2) + ' kg' : '-'}</span>
                 </div>
@@ -181,11 +181,11 @@ function renderSession(session, deletedFilter) {
             
             <!-- Puntaje -->
             <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-right: 6px solid var(--primary); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem; position: relative;">
-                <div style="flex-shrink: 0; width: 40px; display: flex; justify-content: center;">
-                    <img src="/assets/icons/velocimetroWhite.svg" style="width: 32px; height: 32px; opacity: 0.9;" />
+                <div class="info-tile-icon">
+                    <img src="/assets/icons/velocimetroWhite.svg" class="info-tile-img" />
                 </div>
                 <div style="display: flex; flex-direction: column;">
-                    <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">Puntaje Sesi&oacute;n</label>
+                    <label class="tile-label">Puntaje Sesi&oacute;n</label>
                     <div style="display: flex; align-items: baseline; gap: 0.3rem;">
                         <span style="font-size: 2rem; font-weight: 700; color: ${session.instructor_score !== null ? 'var(--primary)' : 'var(--text-muted)'}; line-height: 1;">${session.instructor_score ?? '-'}</span>
                         <span style="font-size: 1rem; color: var(--text-main); font-weight: 500;">/ ${session.score_max ?? scoringScale.total_max}</span>
@@ -194,12 +194,12 @@ function renderSession(session, deletedFilter) {
             </div>
             
             <!-- Embrague -->
-            <div style="background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
-                <div style="flex-shrink: 0; width: 40px; display: flex; justify-content: center;">
-                    <img src="/assets/icons/frenoWhite.svg" style="width: 32px; height: 32px; opacity: 0.9;" />
+            <div class="info-tile">
+                <div class="info-tile-icon">
+                    <img src="/assets/icons/frenoWhite.svg" class="info-tile-img" />
                 </div>
                 <div style="display: flex; flex-direction: column;">
-                    <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">M&eacute;tricas de Embrague</label>
+                    <label class="tile-label">M&eacute;tricas de Embrague</label>
                     <span style="font-size: 1.1rem; font-weight: 600; color: var(--text-main);">${session.clutch_count ?? '-'} acciones</span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">Tiempo total: <span style="color: var(--text-main); font-weight: 500;">${session.clutch_total_time_s !== null ? formatNumberAR(session.clutch_total_time_s, 2) + ' s' : '-'}</span></span>
                     <span style="font-size: 0.85rem; color: var(--text-muted);">Tracción de la sesión: <span style="color: var(--text-main); font-weight: 500;">${escapeHtml(session.traction_mode || 'Indefinido')}</span></span>
@@ -209,11 +209,11 @@ function renderSession(session, deletedFilter) {
             
             <!-- Comentario -->
             <div style="grid-column: 1 / -1; background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; display: flex; align-items: center; gap: 1rem;">
-                <div style="flex-shrink: 0; width: 40px; display: flex; justify-content: center;">
-                    <img src="/assets/icons/chatWhite.svg" style="width: 32px; height: 32px; opacity: 0.9;" />
+                <div class="info-tile-icon">
+                    <img src="/assets/icons/chatWhite.svg" class="info-tile-img" />
                 </div>
                 <div style="display: flex; flex-direction: column; width: 100%;">
-                    <label style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600; margin-bottom: 0.1rem;">Comentario</label>
+                    <label class="tile-label">Comentario</label>
                     <span style="font-size: 1rem; color: var(--text-main); line-height: 1.4;">${escapeHtml(session.participant_comment || 'Sin comentario')}</span>
                 </div>
             </div>

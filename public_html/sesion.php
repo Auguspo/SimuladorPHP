@@ -7,12 +7,13 @@ use App\Models\SessionModel;
 
 $rawId = isset($_GET['id']) ? trim((string) $_GET['id']) : '';
 $ver = isset($_GET['ver']) ? (string) $_GET['ver'] : '';
-$sessionId = ctype_digit($rawId) ? (int) $rawId : 0;
+$sessionId = ctype_digit($rawId) && strlen($rawId) <= 10 ? (int) $rawId : 0;
 
 // El id puede ser el interno (numérico) o el external_id del dispositivo (hexadecimal).
 // Antes se casteaba a int y "6750A1B2..." abría la sesión interna 6750, que es de otro conductor.
 // Ahora se resuelve el id real y se redirige a la URL canónica con el id interno.
-if ($rawId !== '' && !ctype_digit($rawId)) {
+// Un id interno nunca tiene más de 10 dígitos; uno más largo es un external_id que salió solo con números.
+if ($rawId !== '' && (!ctype_digit($rawId) || strlen($rawId) > 10)) {
     $resolved = (new SessionModel())->getByIdOrExternal($rawId);
     if ($resolved === null) {
         $sessionId = 0; // la vista muestra "sesión no encontrada"

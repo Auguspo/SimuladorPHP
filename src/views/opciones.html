@@ -99,28 +99,28 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">NOMBRE</label>
-                            <input type="text" name="first_name" value="<?= htmlspecialchars($userData['first_name'] ?? '') ?>" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">NOMBRE</label>
+                            <input type="text" name="first_name" value="<?= htmlspecialchars($userData['first_name'] ?? '') ?>" required class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">APELLIDO</label>
-                            <input type="text" name="last_name" value="<?= htmlspecialchars($userData['last_name'] ?? '') ?>" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">APELLIDO</label>
+                            <input type="text" name="last_name" value="<?= htmlspecialchars($userData['last_name'] ?? '') ?>" class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                     </div>
 
                     <div style="margin-bottom: 1.5rem;">
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">USUARIO</label>
-                        <input type="text" value="<?= htmlspecialchars($userData['name'] ?? '') ?>" readonly style="width: 100%; padding: 0.85rem; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.03); border-radius: 6px; color: var(--text-muted); cursor: not-allowed;" />
+                        <label class="label-caps label-caps--spaced">USUARIO</label>
+                        <input type="text" value="<?= htmlspecialchars($userData['name'] ?? '') ?>" readonly class="field field--readonly" />
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">DNI</label>
-                            <input type="text" value="<?= htmlspecialchars($userData['dni'] ?? 'No registrado') ?>" readonly style="width: 100%; padding: 0.85rem; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.03); border-radius: 6px; color: var(--text-muted); cursor: not-allowed;" />
+                            <label class="label-caps label-caps--spaced">DNI</label>
+                            <input type="text" value="<?= htmlspecialchars($userData['dni'] ?? 'No registrado') ?>" readonly class="field field--readonly" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">CARGO</label>
-                            <input type="text" value="<?= htmlspecialchars(ucfirst($role)) ?>" readonly style="width: 100%; padding: 0.85rem; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.03); border-radius: 6px; color: var(--text-muted); cursor: not-allowed;" />
+                            <label class="label-caps label-caps--spaced">CARGO</label>
+                            <input type="text" value="<?= htmlspecialchars(ucfirst($role)) ?>" readonly class="field field--readonly" />
                         </div>
                     </div>
                     
@@ -137,18 +137,18 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     <p style="color: var(--text-muted); margin-bottom: 2rem;">Completa los campos solo si deseas cambiar tu contrase&ntilde;a de acceso al sistema.</p>
 
                     <div style="margin-bottom: 1.5rem;">
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">CONTRASE&Ntilde;A ACTUAL</label>
-                        <input type="password" name="current_password" autocomplete="new-password" placeholder="Contraseña actual" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                        <label class="label-caps label-caps--spaced">CONTRASE&Ntilde;A ACTUAL</label>
+                        <input type="password" name="current_password" autocomplete="new-password" placeholder="Contraseña actual" class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">NUEVA CONTRASE&Ntilde;A</label>
-                            <input type="password" name="new_password" autocomplete="new-password" placeholder="M&iacute;nimo 6 caracteres" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">NUEVA CONTRASE&Ntilde;A</label>
+                            <input type="password" name="new_password" autocomplete="new-password" placeholder="M&iacute;nimo 6 caracteres" class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">CONFIRMAR NUEVA CONTRASE&Ntilde;A</label>
-                            <input type="password" name="confirm_password" autocomplete="new-password" placeholder="Repite la nueva clave" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">CONFIRMAR NUEVA CONTRASE&Ntilde;A</label>
+                            <input type="password" name="confirm_password" autocomplete="new-password" placeholder="Repite la nueva clave" class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                     </div>
                     <?php if (!empty($successMessage) && ($_POST['action'] ?? '') === 'update_password'): ?>
@@ -189,26 +189,26 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">USUARIO / LOGIN</label>
-                            <input type="text" name="username" placeholder="ej. jperez" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">USUARIO / LOGIN</label>
+                            <input type="text" name="username" placeholder="ej. jperez" required class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">NOMBRE</label>
-                            <input type="text" name="first_name" placeholder="Juan" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">NOMBRE</label>
+                            <input type="text" name="first_name" placeholder="Juan" required class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">APELLIDO</label>
-                            <input type="text" name="last_name" placeholder="P&eacute;rez" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">APELLIDO</label>
+                            <input type="text" name="last_name" placeholder="P&eacute;rez" class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">CONTRASE&Ntilde;A</label>
-                            <input type="password" name="password" placeholder="M&iacute;nimo 6 caracteres" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; transition: border-color 0.2s;" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
+                            <label class="label-caps label-caps--spaced">CONTRASE&Ntilde;A</label>
+                            <input type="password" name="password" placeholder="M&iacute;nimo 6 caracteres" required class="field" onfocus="this.style.borderColor='var(--primary)'" onblur="this.style.borderColor='rgba(255,255,255,0.1)'" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600; letter-spacing: 0.05em;">CARGO / ROL</label>
+                            <label class="label-caps label-caps--spaced">CARGO / ROL</label>
                             <select name="role" required style="width: 100%; padding: 0.85rem; background: #062a50; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white; outline: none; appearance: auto;">
                                 <option value="visualizador">Visualizador (Solo Lectura)</option>
                                 <option value="instructor">Instructor (Administrador)</option>
@@ -228,11 +228,11 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                 <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
                     <thead>
                         <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
-                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">ID</th>
-                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Nombre Completo</th>
-                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Usuario</th>
-                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Cargo / Rol</th>
-                            <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em;">Estado</th>
+                            <th class="th-caps">ID</th>
+                            <th class="th-caps">Nombre Completo</th>
+                            <th class="th-caps">Usuario</th>
+                            <th class="th-caps">Cargo / Rol</th>
+                            <th class="th-caps">Estado</th>
                             <th style="padding: 1rem 0.5rem; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em; text-align: right;">Acciones</th>
                         </tr>
                     </thead>
@@ -437,50 +437,50 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                 <input type="hidden" id="profileMethod" name="_method" value="" />
                 
                 <div style="margin-bottom: 1.25rem;">
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Nombre del Perfil</label>
-                    <input type="text" id="profileNombre" name="nombre" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                    <label class="label-caps">Nombre del Perfil</label>
+                    <input type="text" id="profileNombre" name="nombre" required class="field" />
                 </div>
                 
                 <div style="margin-bottom: 1.25rem;">
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Descripción (Recomendación)</label>
-                    <textarea id="profileDescripcion" name="descripcion" rows="3" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                    <label class="label-caps">Descripción (Recomendación)</label>
+                    <textarea id="profileDescripcion" name="descripcion" rows="3" class="field"></textarea>
                 </div>
 
                 <div style="margin-bottom: 1.25rem;">
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Introducción del Informe</label>
-                    <textarea id="profileIntro" name="informe_intro" rows="3" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                    <label class="label-caps">Introducción del Informe</label>
+                    <textarea id="profileIntro" name="informe_intro" rows="3" class="field"></textarea>
                 </div>
 
                 <div style="margin-bottom: 1.25rem;">
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Cierre del Informe</label>
-                    <textarea id="profileCierre" name="informe_cierre" rows="2" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                    <label class="label-caps">Cierre del Informe</label>
+                    <textarea id="profileCierre" name="informe_cierre" rows="2" class="field"></textarea>
                 </div>
 
                 <div style="margin-bottom: 1.25rem;">
-                    <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Plan de Acción</label>
-                    <textarea id="profilePlan" name="plan_accion" rows="4" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"></textarea>
+                    <label class="label-caps">Plan de Acción</label>
+                    <textarea id="profilePlan" name="plan_accion" rows="4" class="field"></textarea>
                     <small style="color: var(--text-muted);">Se muestra en el informe cuando el perfil lo requiere.</small>
                 </div>
                 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Rango Mín.</label>
-                        <input type="number" id="profileRangoMin" name="rango_min" min="0" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        <label class="label-caps">Rango Mín.</label>
+                        <input type="number" id="profileRangoMin" name="rango_min" min="0" required class="field" />
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Rango Máx.</label>
-                        <input type="number" id="profileRangoMax" name="rango_max" min="0" required style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        <label class="label-caps">Rango Máx.</label>
+                        <input type="number" id="profileRangoMax" name="rango_max" min="0" required class="field" />
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Orden</label>
-                        <input type="number" id="profileOrden" name="orden" min="0" value="0" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        <label class="label-caps">Orden</label>
+                        <input type="number" id="profileOrden" name="orden" min="0" value="0" class="field" />
                     </div>
                 </div>
                 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Nivel de Riesgo</label>
-                        <select id="profileNivel" name="nivel_riesgo" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                        <label class="label-caps">Nivel de Riesgo</label>
+                        <select id="profileNivel" name="nivel_riesgo" class="field">
                             <option value="muy_bajo">Muy Bajo (Verde)</option>
                             <option value="bajo">Bajo (Verde)</option>
                             <option value="medio">Medio (Amarillo)</option>
@@ -488,8 +488,8 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Estado Certificación</label>
-                        <input type="text" id="profileEstado" name="estado_certificacion" placeholder="ej. APROBADO..." style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                        <label class="label-caps">Estado Certificación</label>
+                        <input type="text" id="profileEstado" name="estado_certificacion" placeholder="ej. APROBADO..." class="field" />
                     </div>
                 </div>
                 
@@ -555,13 +555,13 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                             <input type="hidden" name="<?= $name ?>" value="0" />
                             <label style="display: flex; gap: 0.5rem; align-items: center; color: white;"><input type="checkbox" name="<?= $name ?>" value="1" <?= $def['value'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /> Activado</label>
                         <?php elseif ($def['type'] === 'criterio'): ?>
-                            <select name="<?= $name ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                            <select name="<?= $name ?>" class="field field--compact">
                                 <?php foreach ($def['options'] as $clave => $nombre): ?>
                                     <option value="<?= htmlspecialchars($clave) ?>" <?= $def['value'] === $clave ? 'selected' : '' ?>><?= htmlspecialchars($nombre) ?></option>
                                 <?php endforeach; ?>
                             </select>
                         <?php elseif ($def['type'] === 'enum'): ?>
-                            <select name="<?= $name ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                            <select name="<?= $name ?>" class="field field--compact">
                                 <?php foreach ($def['options'] as $opt): ?>
                                     <option value="<?= htmlspecialchars($opt) ?>" <?= $def['value'] === $opt ? 'selected' : '' ?>><?= htmlspecialchars($opt) ?></option>
                                 <?php endforeach; ?>
@@ -574,9 +574,9 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                                 <?php endforeach; ?>
                             </div>
                         <?php elseif ($def['type'] === 'int'): ?>
-                            <input type="number" name="<?= $name ?>" value="<?= (int) $def['value'] ?>" min="<?= (int) ($def['min'] ?? 0) ?>" max="<?= (int) ($def['max'] ?? 999999) ?>" required style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                            <input type="number" name="<?= $name ?>" value="<?= (int) $def['value'] ?>" min="<?= (int) ($def['min'] ?? 0) ?>" max="<?= (int) ($def['max'] ?? 999999) ?>" required class="field field--compact" />
                         <?php else: ?>
-                            <input type="text" name="<?= $name ?>" value="<?= htmlspecialchars((string) $def['value']) ?>" maxlength="255" required style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                            <input type="text" name="<?= $name ?>" value="<?= htmlspecialchars((string) $def['value']) ?>" maxlength="255" required class="field field--compact" />
                         <?php endif; ?>
                     </div>
                 <?php endforeach; ?>
@@ -606,10 +606,10 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                     <tr style="border-bottom: 1px solid rgba(255,255,255,0.05);<?= $activo ? '' : ' opacity: 0.5;' ?>">
                         <td style="padding: 0.4rem;">
                             <input type="hidden" name="<?= $n ?>[id]" value="<?= (int) $c['id'] ?>" />
-                            <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $c['orden'] ?>" min="0" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                            <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $c['orden'] ?>" min="0" class="field field--compact" />
                         </td>
-                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars((string) $c['nombre']) ?>" maxlength="160" placeholder="<?= $c['id'] ? '' : 'Nueva aptitud' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
-                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[descripcion]" value="<?= htmlspecialchars((string) ($c['descripcion'] ?? '')) ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars((string) $c['nombre']) ?>" maxlength="160" placeholder="<?= $c['id'] ? '' : 'Nueva aptitud' ?>" class="field field--compact" /></td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[descripcion]" value="<?= htmlspecialchars((string) ($c['descripcion'] ?? '')) ?>" class="field field--compact" /></td>
                         <td style="padding: 0.4rem; text-align: center;">
                             <input type="hidden" name="<?= $n ?>[activo]" value="0" />
                             <input type="checkbox" name="<?= $n ?>[activo]" value="1" <?= $activo ? 'checked' : '' ?> style="width: 18px; height: 18px;" />
@@ -655,7 +655,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                         <td style="padding: 0.4rem;">
                             <input type="hidden" name="<?= $n ?>[id]" value="<?= (int) $it['id'] ?>" />
                             <input type="hidden" name="<?= $n ?>[clave]" value="<?= htmlspecialchars($it['clave']) ?>" />
-                            <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $it['orden'] ?>" min="0" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                            <input type="number" name="<?= $n ?>[orden]" value="<?= (int) $it['orden'] ?>" min="0" class="field field--compact" />
                         </td>
                         <td style="padding: 0.4rem;">
                             <select name="<?= $n ?>[grupo]" class="checklist-grupo-select" style="width: 100%; padding: 0.7rem; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
@@ -667,8 +667,8 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                             </select>
                             <input type="text" name="<?= $n ?>[grupo_nuevo]" class="checklist-grupo-nuevo" maxlength="120" placeholder="Nombre del nuevo grupo" style="display: none; width: 100%; margin-top: 0.4rem; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
                         </td>
-                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars($it['nombre']) ?>" placeholder="<?= $it['id'] ? '' : 'Nuevo: aptitud' ?>" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" /></td>
-                        <td style="padding: 0.4rem;"><textarea name="<?= $n ?>[descripcion]" rows="2" style="width: 100%; padding: 0.7rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;"><?= htmlspecialchars((string) $it['descripcion']) ?></textarea></td>
+                        <td style="padding: 0.4rem;"><input type="text" name="<?= $n ?>[nombre]" value="<?= htmlspecialchars($it['nombre']) ?>" placeholder="<?= $it['id'] ? '' : 'Nuevo: aptitud' ?>" class="field field--compact" /></td>
+                        <td style="padding: 0.4rem;"><textarea name="<?= $n ?>[descripcion]" rows="2" class="field field--compact"><?= htmlspecialchars((string) $it['descripcion']) ?></textarea></td>
                         <td style="padding: 0.4rem; text-align: center;"><input type="checkbox" name="<?= $n ?>[critico]" value="1" <?= $it['critico'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /></td>
                         <td style="padding: 0.4rem; text-align: center;"><input type="checkbox" name="<?= $n ?>[activo]" value="1" <?= $it['activo'] ? 'checked' : '' ?> style="width: 18px; height: 18px;" /></td>
                     </tr>

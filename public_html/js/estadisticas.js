@@ -165,26 +165,26 @@ function renderDashboard(data) {
         <!-- TOP KPI CARDS CON COMAS DECIMALES Y FORMATO AR -->
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.25rem; margin-bottom: 2rem;">
             
-            <div style="background: rgba(15,23,42,0.6); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
-                <div style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Total de Sesiones</div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total de Sesiones</div>
                 <div style="font-size: 2rem; font-weight: 700; color: #60a5fa; margin-top: 0.25rem;">${k.total_sessions}</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">${k.total_participants} conductor(es) evaluado(s)</div>
             </div>
 
-            <div style="background: rgba(15,23,42,0.6); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
-                <div style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Tasa Global de Precisión</div>
+            <div class="kpi-card">
+                <div class="kpi-label">Tasa Global de Precisión</div>
                 <div style="font-size: 2rem; font-weight: 700; color: #34d399; margin-top: 0.25rem;">${formatNumberAR(k.accuracy_rate, 1)}%</div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">${k.total_events} eventos evaluados</div>
             </div>
 
-            <div style="background: rgba(15,23,42,0.6); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
-                <div style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Reacción Promedio</div>
+            <div class="kpi-card">
+                <div class="kpi-label">Reacción Promedio</div>
                 <div style="font-size: 2rem; font-weight: 700; color: #a78bfa; margin-top: 0.25rem;" class="nowrap">${formatNumberAR((k.avg_reaction_ms || 0) / 1000, 2)} <span style="font-size: 1rem; font-weight: 400;">s</span></div>
                 <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;" class="nowrap">Récord mínimo: <b style="color: #34d399;">${formatNumberAR((k.min_reaction_ms || 0) / 1000, 2)} s</b></div>
             </div>
 
-            <div style="background: rgba(15,23,42,0.6); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem;">
-                <div style="color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; font-weight: 600;">Uso de Embrague / Sesión</div>
+            <div class="kpi-card">
+                <div class="kpi-label">Uso de Embrague / Sesión</div>
                 <div style="font-size: 2rem; font-weight: 700; color: #facc15; margin-top: 0.25rem;" class="nowrap">${formatNumberAR(k.avg_clutch_count, 1)} <span style="font-size: 1rem; font-weight: 400;">acc</span></div>
                 <div style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; white-space: nowrap;">
                     Tiempo medio accionamiento: <span class="nowrap" style="color: var(--text-main); font-weight: 500;">${formatNumberAR(k.avg_clutch_time_s, 2)} s</span>

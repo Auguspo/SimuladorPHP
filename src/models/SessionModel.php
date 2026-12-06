@@ -256,8 +256,8 @@ class SessionModel extends BaseModel
                    ss.nivel_riesgo,
                    ss.estado_certificacion,
                    ss.requiere_reentrenamiento,
-                   (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id) AS events_count,
-                   (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id AND se.result = 'ACIERTO') AS aciertos_count,
+                   (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id AND se.is_deleted = 0) AS events_count,
+                   (SELECT COUNT(*) FROM session_events se WHERE se.session_id = s.id AND se.is_deleted = 0 AND se.result = 'ACIERTO') AS aciertos_count,
                    (SELECT COUNT(*) FROM session_scoring_items si WHERE si.session_id = s.id) AS scoring_items_count
             FROM sessions s
             JOIN participants p ON p.id = s.participant_id

@@ -141,23 +141,23 @@ if ($instructorDefault === '') {
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                     <div>
-                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Evaluado</label>
+                        <label class="label-mini">Evaluado</label>
                         <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">DNI / Legajo</label>
+                        <label class="label-mini">DNI / Legajo</label>
                         <p style="color: white; margin: 0.2rem 0 0 0;"><?= htmlspecialchars($session['participant_dni'] ?? '-') ?></p>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Fecha de Emisión</label>
+                        <label class="label-mini">Fecha de Emisión</label>
                         <p style="color: white; margin: 0.2rem 0 0 0;"><?= htmlspecialchars($session['tested_at'] ?? '-') ?></p>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Perfil Asignado</label>
+                        <label class="label-mini">Perfil Asignado</label>
                         <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($perfilAsignado) ?></p>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Criterio de Calificación</label>
+                        <label class="label-mini">Criterio de Calificación</label>
                         <p style="color: white; margin: 0.2rem 0 0 0; text-transform: uppercase;"><?= htmlspecialchars($estadoCertificacion) ?></p>
                     </div>
                 </div>
@@ -233,7 +233,7 @@ if ($instructorDefault === '') {
                 Seleccioná la sesión posterior (cargada por la ESP32) que deseás vincular como reentrenamiento de esta sesión.
             </p>
             <?php if (!empty($retrainingCandidates)): ?>
-                <select id="retrainingSessionSelect" name="retraining_session_id" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;">
+                <select id="retrainingSessionSelect" name="retraining_session_id" class="field">
                     <option value="">-- Seleccionar una sesión posterior del mismo conductor --</option>
                     <?php foreach ($retrainingCandidates as $c): ?>
                         <option value="<?= $c['id'] ?>"
@@ -283,27 +283,27 @@ if ($instructorDefault === '') {
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Nombre del Conductor</label>
+                            <label class="label-caps">Nombre del Conductor</label>
                             <p style="color: white; margin: 0; padding: 0.85rem 0; font-weight: 600;"><?= htmlspecialchars($session['participant_name'] ?? '-') ?></p>
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">DNI / Legajo</label>
+                            <label class="label-caps">DNI / Legajo</label>
                             <p style="color: white; margin: 0; padding: 0.85rem 0;"><?= htmlspecialchars($session['participant_dni'] ?? '-') ?></p>
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Instructor Evaluador</label>
+                            <label class="label-caps">Instructor Evaluador</label>
                             <input type="text" id="retrainingInstructor" name="instructor_name" required
                                    value="<?= htmlspecialchars($retrainingResult['instructor_name'] ?? $instructorDefault) ?>"
-                                   style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                                   class="field" />
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Fecha de Reevaluación</label>
+                            <label class="label-caps">Fecha de Reevaluación</label>
                             <input type="date" id="retrainingDate" name="evaluated_at" required
                                    value="<?= htmlspecialchars($retrainingResult['evaluated_at'] ?? date('Y-m-d')) ?>"
-                                   style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: white;" />
+                                   class="field" />
                         </div>
                     </div>
 
@@ -363,15 +363,15 @@ if ($instructorDefault === '') {
                 <?php if (!empty($retrainingResult)): ?>
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin: 1.25rem 0;">
                         <div>
-                            <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Instructor Evaluador</label>
+                            <label class="label-mini">Instructor Evaluador</label>
                             <p style="color: white; margin: 0.2rem 0 0 0; font-weight: 600;"><?= htmlspecialchars($retrainingResult['instructor_name'] ?? '-') ?></p>
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Fecha de Reevaluación</label>
+                            <label class="label-mini">Fecha de Reevaluación</label>
                             <p style="color: white; margin: 0.2rem 0 0 0;"><?= htmlspecialchars($retrainingResult['evaluated_at'] ?? '-') ?></p>
                         </div>
                         <div>
-                            <label style="display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); font-weight: 600;">Dictamen</label>
+                            <label class="label-mini">Dictamen</label>
                             <p style="margin: 0.2rem 0 0 0; font-weight: 700; color: <?= ($retrainingResult['dictamen'] ?? '') === 'aprobado' ? '#34d399' : '#f87171' ?>;">
                                 <?= ($retrainingResult['dictamen'] ?? '') === 'aprobado' ? 'APROBADO' : 'RECHAZADO' ?>
                             </p>

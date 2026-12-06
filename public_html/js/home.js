@@ -45,6 +45,12 @@ async function loadSessions(page = 1) {
         totalPages = json.totalPages || 1;
         currentPage = json.page || 1;
 
+        // Página guardada en la URL que ya no existe (hay menos resultados): volver a la primera
+        if (!sessions.length && totalSessions > 0 && page > 1) {
+            loadSessions(1);
+            return;
+        }
+
         if (!sessions.length) {
             if (searchQuery || hasActiveFilters()) {
                 status.textContent = 'Sin resultados.';
