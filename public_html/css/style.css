@@ -228,7 +228,7 @@ input:focus {
     justify-content: center;
     padding: 1rem;
     box-sizing: border-box;
-    background: linear-gradient(rgba(3, 28, 55, 0.6), rgba(3, 28, 55, 0.6)), url('/assets/background/background.png') no-repeat center center fixed;
+    background: linear-gradient(rgba(3, 28, 55, 0.6), rgba(3, 28, 55, 0.6)), url('/assets/background/login-camioneta.jpg') no-repeat center center fixed;
     background-size: cover;
 }
 
