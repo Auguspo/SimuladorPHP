@@ -171,7 +171,7 @@ tbody tr:hover {
     font-size: 0.875rem;
 }
 
-input[type="text"], input[type="password"], input[type="date"], input[type="number"] {
+input[type="text"], input[type="search"], input[type="password"], input[type="date"], input[type="number"] {
     width: 100%;
     padding: 0.75rem 1rem;
     background: rgba(15, 23, 42, 0.7);
@@ -187,7 +187,7 @@ input[type="text"], input[type="password"], input[type="date"], input[type="numb
 input:focus {
     outline: none;
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(113, 255, 0, 1);
+    box-shadow: 0 0 0 3px rgba(113, 255, 0, 0.35);
 }
 
 .nowrap {
@@ -266,6 +266,7 @@ select {
 select:focus {
     outline: none;
     border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(113, 255, 0, 0.35);
 }
 
 /* Badges */
@@ -499,94 +500,94 @@ select:focus {
     }
 }
 
- / *   = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = 
-       R E S P O N S I V E   T A B L E S   ( M O B I L E   C A R D   L A Y O U T ) 
-       = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =   * / 
- @ m e d i a   ( m a x - w i d t h :   7 6 8 p x )   { 
-         . t a b l e - r e s p o n s i v e   t a b l e   { 
-                 b o r d e r :   0 ; 
-         } 
-         . t a b l e - r e s p o n s i v e   t h e a d   { 
-                 d i s p l a y :   n o n e ; 
-         } 
-         . t a b l e - r e s p o n s i v e   t r   { 
-                 d i s p l a y :   b l o c k ; 
-                 m a r g i n - b o t t o m :   1 r e m ; 
-                 b a c k g r o u n d :   r g b a ( 1 5 , 2 3 , 4 2 , 0 . 4 ) ; 
-                 b o r d e r :   1 p x   s o l i d   v a r ( - - b o r d e r ) ; 
-                 b o r d e r - r a d i u s :   8 p x ; 
-                 b o x - s h a d o w :   0   2 p x   4 p x   r g b a ( 0 , 0 , 0 , 0 . 1 ) ; 
-         } 
-         . t a b l e - r e s p o n s i v e   t d   { 
-                 d i s p l a y :   f l e x ; 
-                 j u s t i f y - c o n t e n t :   s p a c e - b e t w e e n ; 
-                 a l i g n - i t e m s :   c e n t e r ; 
-                 t e x t - a l i g n :   r i g h t ; 
-                 b o r d e r - b o t t o m :   1 p x   s o l i d   r g b a ( 2 5 5 , 2 5 5 , 2 5 5 , 0 . 0 5 ) ; 
-                 p a d d i n g :   0 . 7 5 r e m   1 r e m ; 
-                 f o n t - s i z e :   0 . 9 r e m ; 
-                 w h i t e - s p a c e :   n o r m a l ; 
-         } 
-         . t a b l e - r e s p o n s i v e   t d : l a s t - c h i l d   { 
-                 b o r d e r - b o t t o m :   0 ; 
-         } 
-         . t a b l e - r e s p o n s i v e   t d : : b e f o r e   { 
-                 c o n t e n t :   a t t r ( d a t a - l a b e l ) ; 
-                 f o n t - w e i g h t :   6 0 0 ; 
-                 t e x t - t r a n s f o r m :   u p p e r c a s e ; 
-                 f o n t - s i z e :   0 . 7 5 r e m ; 
-                 c o l o r :   v a r ( - - t e x t - m u t e d ) ; 
-                 t e x t - a l i g n :   l e f t ; 
-                 m a r g i n - r i g h t :   1 r e m ; 
-                 f l e x - s h r i n k :   0 ; 
-         } 
- } 
- 
- / *   = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = 
-       P R I N T   S T Y L E S 
-       = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =   * / 
- @ m e d i a   p r i n t   { 
-         b o d y   { 
-                 b a c k g r o u n d :   # f f f f f f   ! i m p o r t a n t ; 
-                 c o l o r :   # 0 0 0 0 0 0   ! i m p o r t a n t ; 
-         } 
-         . t o p b a r ,   . b t n - p r i m a r y ,   . b t n - s e c o n d a r y ,   . b t n - d a n g e r ,   . m o d a l ,   . t a b - h e a d e r ,   b u t t o n   { 
-                 d i s p l a y :   n o n e   ! i m p o r t a n t ; 
-         } 
-         . c a r d ,   . t a b l e - r e s p o n s i v e   t r   { 
-                 b o r d e r :   1 p x   s o l i d   # c c c   ! i m p o r t a n t ; 
-                 b a c k g r o u n d :   n o n e   ! i m p o r t a n t ; 
-                 b o x - s h a d o w :   n o n e   ! i m p o r t a n t ; 
-                 c o l o r :   # 0 0 0   ! i m p o r t a n t ; 
-         } 
-         t h   { 
-                 c o l o r :   # 0 0 0   ! i m p o r t a n t ; 
-                 b o r d e r - b o t t o m :   2 p x   s o l i d   # 0 0 0   ! i m p o r t a n t ; 
-         } 
-         t d   { 
-                 b o r d e r - b o t t o m :   1 p x   s o l i d   # d d d   ! i m p o r t a n t ; 
-                 c o l o r :   # 0 0 0   ! i m p o r t a n t ; 
-         } 
-         . b a d g e   { 
-                 b o r d e r :   1 p x   s o l i d   # 0 0 0   ! i m p o r t a n t ; 
-                 c o l o r :   # 0 0 0   ! i m p o r t a n t ; 
-                 b a c k g r o u n d :   n o n e   ! i m p o r t a n t ; 
-         } 
-         c a n v a s   { 
-                 m a x - w i d t h :   1 0 0 %   ! i m p o r t a n t ; 
-         } 
-         . c o n t a i n e r   { 
-                 p a d d i n g :   0   ! i m p o r t a n t ; 
-                 m a r g i n :   0   ! i m p o r t a n t ; 
-                 m a x - w i d t h :   1 0 0 %   ! i m p o r t a n t ; 
-         } 
-         @ p a g e   { 
-                 m a r g i n :   1 . 5 c m ; 
-         } 
- } 
- 
- 
- 
+/* ==========================================
+   RESPONSIVE TABLES (MOBILE CARD LAYOUT)
+   ========================================== */
+@media (max-width: 768px) {
+    .table-responsive table {
+        border: 0;
+    }
+    .table-responsive thead {
+        display: none;
+    }
+    .table-responsive tr {
+        display: block;
+        margin-bottom: 1rem;
+        background: rgba(15,23,42,0.4);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .table-responsive td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: right;
+        border-bottom: 1px solid rgba(255,255,255,0.05);
+        padding: 0.75rem 1rem;
+        font-size: 0.9rem;
+        white-space: normal;
+    }
+    .table-responsive td:last-child {
+        border-bottom: 0;
+    }
+    .table-responsive td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        text-align: left;
+        margin-right: 1rem;
+        flex-shrink: 0;
+    }
+}
+
+/* ==========================================
+   PRINT STYLES
+   ========================================== */
+@media print {
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+    }
+    .topbar, .btn-primary, .btn-secondary, .btn-danger, .modal, .tab-header, button {
+        display: none !important;
+    }
+    .card, .table-responsive tr {
+        border: 1px solid #ccc !important;
+        background: none !important;
+        box-shadow: none !important;
+        color: #000 !important;
+    }
+    th {
+        color: #000 !important;
+        border-bottom: 2px solid #000 !important;
+    }
+    td {
+        border-bottom: 1px solid #ddd !important;
+        color: #000 !important;
+    }
+    .badge {
+        border: 1px solid #000 !important;
+        color: #000 !important;
+        background: none !important;
+    }
+    canvas {
+        max-width: 100% !important;
+    }
+    .container {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+    @page {
+        margin: 1.5cm;
+    }
+}
+
+
+
 /* Typography Updates */
 h1 {
     font-weight: 700;
@@ -599,7 +600,7 @@ p, span, div, input, button {
     font-weight: 400;
 }
 
-input::placeholder { color: #ffffff; opacity: 1; }
+input::placeholder, textarea::placeholder { color: var(--text-muted); opacity: 1; }
 input { color: #ffffff !important; }
 
 /* Checkboxes and Radios */
@@ -624,4 +625,80 @@ input[type="checkbox"], input[type="radio"] {
     .topbar img.header-logo {
         height: 28px !important;
     }
+}
+
+/* Foco visible con teclado en botones y links */
+.btn:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+/* Botones deshabilitados */
+.btn:disabled, .btn[disabled] {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Etiquetas de filtros */
+.filter-label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+}
+@media (max-width: 900px) {
+    .toolbar {
+        grid-template-columns: 1fr 1fr !important;
+    }
+    .toolbar > div:first-child {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Filas de tabla que abren un detalle */
+tr.row-link {
+    cursor: pointer;
+}
+tr.row-link:hover {
+    background: rgba(113, 255, 0, 0.04);
+}
+tr.row-link:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+/* Modal de estado (statusModal_v2.js) */
+.status-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.7);
+    z-index: 2000;
+    justify-content: center;
+    align-items: center;
+    padding: 1rem;
+}
+.status-modal-card {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+}
+.status-modal-icon {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.75rem;
+}
+.status-modal-title {
+    margin: 0 0 0.5rem 0;
+    font-size: 1.25rem;
+}
+.status-modal-text {
+    margin: 0 0 1.5rem 0;
+    color: var(--text-muted);
+    white-space: pre-line;
+}
+.status-modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 0.75rem;
 }

@@ -3,6 +3,8 @@ let currentSortColumn = null;
 let currentSortOrder = 'none'; // 'none', 'asc', 'desc'
 let currentPage = 1;
 let itemsPerPage = 50;
+// Solo instructor y master pueden eliminar (el servidor también lo valida)
+const canDelete = ['instructor', 'master', 'admin'].includes(window.CURRENT_USER_ROLE);
 
 async function loadParticipants() {
     const status = document.getElementById('status');
@@ -26,7 +28,7 @@ async function loadParticipants() {
         participantsData = json.participants || [];
         if (!participantsData.length) {
             status.textContent = 'No hay participantes registrados aún.';
-            container.innerHTML = '<div class="empty-state">Aún no hay datos para mostrar.</div>';
+            container.innerHTML = '<div class="empty-state">Todavía no hay conductores. Se crean solos cuando el simulador sube su primera sesión.</div>';
             return;
         }
 
@@ -159,21 +161,21 @@ function renderTable(participants, totalFiltered, totalPages) {
         
         return `
         <tr style="opacity: ${opacity};">
-            <td style="font-weight: 500;">
+            <td data-label="Nombre" style="font-weight: 500;">
                 <a href="/participantes/${participant.id}" style="color: var(--primary); text-decoration: none;">
                     <span style="${strike}">${escapeHtml(participant.name)}</span>
                 </a>${badge}
             </td>
-            <td style="${strike}">${escapeHtml(participant.dni)}</td>
-            <td>${participant.sessions_count}</td>
+            <td data-label="DNI" style="${strike}">${escapeHtml(participant.dni)}</td>
+            <td data-label="Sesiones">${participant.sessions_count}</td>
             <td data-label="Perfil Última Sesión" style="${participant.last_score !== null ? 'font-weight: 600;' : 'color: var(--text-muted);'}">
                 ${participant.last_score !== null
                     ? `<span style="color: ${participant.last_nivel_riesgo === 'muy_bajo' || participant.last_nivel_riesgo === 'bajo' ? '#34d399' : participant.last_nivel_riesgo === 'medio' ? '#facc15' : participant.last_nivel_riesgo === 'alto' ? '#f87171' : '#94a3b8'};">${escapeHtml(participant.last_profile || '-')}</span>`
                     : '<span style="color: var(--text-muted);">Sin sesión</span>'
                 }
             </td>
-            <td style="text-align: right;">
-                ${!isDeleted ? `<button onclick="confirmDeleteParticipant(${participant.id}, '${escapeHtml(participant.name)}')" class="btn btn-danger btn-sm" style="padding: 0.35rem 0.75rem;">Eliminar</button>` : ''}
+            <td data-label="Acciones" style="text-align: right;">
+                ${!isDeleted && canDelete ? `<button type="button" class="btn btn-danger btn-sm js-delete-participant" data-id="${participant.id}" data-name="${escapeHtml(participant.name)}" style="padding: 0.35rem 0.75rem;">Eliminar</button>` : ''}
             </td>
         </tr>
     `}).join('');
@@ -244,11 +246,20 @@ document.getElementById('showDeletedToggle').addEventListener('change', () => {
     applySearch();
 });
 
+// Los datos del botón viajan en data-* para que nombres con comillas o apóstrofos no rompan el JS
+document.getElementById('table-container').addEventListener('click', (e) => {
+    const btn = e.target.closest('.js-delete-participant');
+    if (btn) confirmDeleteParticipant(Number(btn.dataset.id), btn.dataset.name);
+});
+
 function confirmDeleteParticipant(id, name) {
-    if (confirm(`¿Estás seguro de que deseas eliminar al participante "${name}"?
-Esta acción no eliminará sus sesiones, pero el conductor no aparecerá en los listados regulares.`)) {
-        deleteParticipant(id);
-    }
+    window.statusModal(
+        'Eliminar participante',
+        `¿Eliminar a "${name}"?\nSus sesiones se conservan, pero el conductor deja de aparecer en los listados.`,
+        false,
+        true,
+        (confirmed) => { if (confirmed) deleteParticipant(id); }
+    );
 }
 
 async function deleteParticipant(id) {
@@ -266,6 +277,7 @@ async function deleteParticipant(id) {
                 participantsData[index].deleted = 'Y';
                 applySearch();
             }
+            showToast('Participante eliminado.', 'success', 3000);
         } else {
             showToast('Error al eliminar: ' + (data.error || 'Desconocido'), 'error', 5000);
         }

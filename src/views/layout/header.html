@@ -31,6 +31,7 @@ if ($initials === '') {
     <script src="/js/statusModal_v2.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/css/toast.css?v=<?= time() ?>" />
     <script src="/js/toast.js?v=<?= time() ?>"></script>
+    <script>window.CURRENT_USER_ROLE = <?= json_encode($userRole) ?>;</script>
 </head>
 <body>
     <div class="topbar">

@@ -1,5 +1,21 @@
 let currentSessionData = null;
 
+// Estilo de los botones de la cabecera: 'primary' (verde lleno) u 'outline' (borde)
+function setHeaderButtonVariant(btn, variant) {
+    const icon = btn.querySelector('img');
+    if (variant === 'primary') {
+        btn.style.background = 'var(--primary)';
+        btn.style.color = '#031c37';
+        btn.style.border = '1px solid var(--primary)';
+        if (icon) icon.style.filter = 'brightness(0)';
+    } else {
+        btn.style.background = 'transparent';
+        btn.style.color = 'var(--text-main)';
+        btn.style.border = '1px solid var(--border)';
+        if (icon) icon.style.filter = 'brightness(0) invert(1)';
+    }
+}
+
 async function loadSession() {
     const status = document.getElementById('status');
     const container = document.getElementById('content');
@@ -45,14 +61,29 @@ async function loadSession() {
             editBtn.style.display = canEdit ? 'inline-flex' : 'none';
         }
         
+        // La acción principal depende del estado: sin scoring, lo primero es cargarlo;
+        // con scoring, lo primero es ver el perfil del conductor.
+        const hasScoring = currentSessionData.instructor_score !== null && currentSessionData.instructor_score !== undefined;
         const scoringBtn = document.getElementById('btnScoring');
+        const profileBtn = document.getElementById('btnViewProfile');
         if (scoringBtn) {
             scoringBtn.style.display = canEdit ? 'inline-flex' : 'none';
+            const label = scoringBtn.querySelector('span');
+            if (label) label.textContent = hasScoring ? 'Editar scoring' : 'Cargar scoring';
+            setHeaderButtonVariant(scoringBtn, canEdit && !hasScoring ? 'primary' : 'outline');
+        }
+        if (profileBtn) {
+            setHeaderButtonVariant(profileBtn, canEdit && !hasScoring ? 'outline' : 'primary');
+            profileBtn.title = hasScoring ? '' : 'El perfil se completa después de cargar el scoring';
+            // La acción principal va primero
+            if (canEdit && !hasScoring && scoringBtn) scoringBtn.parentNode.insertBefore(scoringBtn, profileBtn);
+            else if (scoringBtn) profileBtn.parentNode.insertBefore(profileBtn, profileBtn.parentNode.firstChild);
         }
         
         const exportScoringBtn = document.getElementById('btnExportScoring');
         if (exportScoringBtn) {
-            exportScoringBtn.style.display = canEdit ? 'inline-flex' : 'none';
+            // Sin scoring no hay nada que exportar
+            exportScoringBtn.style.display = canEdit && hasScoring ? 'inline-flex' : 'none';
             exportScoringBtn.href = `/export_scoring.php?id=${currentSessionData.id}`;
         }
     } catch (error) {
@@ -460,11 +491,29 @@ function closeScoringModal() {
     document.getElementById('scoringModal').style.display = 'none';
 }
 
-async function submitScoring(e) {
+function submitScoring(e) {
     e.preventDefault();
-    
-    if (!window.confirm('¿Estás seguro que deseas guardar este scoring?')) return;
-    
+
+    // Avisar qué aptitudes faltan antes de pedir confirmación
+    const missing = scoringQuestions.filter(q => !document.querySelector(`input[name="${q.id}"]:checked`));
+    if (missing.length) {
+        showToast(`Faltan puntuar ${missing.length} aptitud(es): ${missing.map(q => q.label).join(', ')}.`, 'warning', 6000);
+        const firstRow = document.querySelector(`input[name="${missing[0].id}"]`)?.closest('tr');
+        if (firstRow) firstRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
+
+    const total = document.getElementById('scoringTotal').dataset.total || 0;
+    window.statusModal(
+        'Guardar scoring',
+        `Total: ${total} / ${scoringScale.total_max}. El perfil del conductor se recalcula con este puntaje.`,
+        false,
+        true,
+        (confirmed) => { if (confirmed) saveScoring(); }
+    );
+}
+
+async function saveScoring() {
     const btn = document.getElementById('btnSaveScoring');
     btn.disabled = true;
     btn.textContent = 'Guardando...';
@@ -489,6 +538,7 @@ async function submitScoring(e) {
         if (json.ok) {
             closeScoringModal();
             showToast('El scoring se guardó correctamente.', 'success', 4000);
+            loadSession(); // refrescar puntaje, perfil y botones de la cabecera
         } else {
             showToast(json.error || 'Error al guardar el scoring', 'error', 5000);
         }

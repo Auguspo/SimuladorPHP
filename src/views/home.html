@@ -9,8 +9,38 @@ require __DIR__ . '/layout/header.html';
         <h1 style="margin: 0;">Últimas sesiones</h1>
     </div>
     
-    <div class="toolbar" style="margin-bottom: 1.5rem;">
-        <input id="searchInput" type="text" placeholder="Buscar por nombre o DNI" style="width: 100%; max-width: 400px; background: rgba(15,23,42,0.5); border: 1px solid var(--border); padding: 0.75rem 1rem; border-radius: 8px; color: white;" />
+    <div class="toolbar" style="margin-bottom: 1.5rem; display: grid; grid-template-columns: minmax(220px, 2fr) repeat(4, minmax(140px, 1fr)) auto; gap: 0.75rem; align-items: end;">
+        <div>
+            <label for="searchInput" class="filter-label">Buscar</label>
+            <input id="searchInput" type="search" placeholder="Nombre, DNI o N° de sesión" aria-label="Buscar sesiones" />
+        </div>
+        <div>
+            <label for="filterScoring" class="filter-label">Scoring</label>
+            <select id="filterScoring">
+                <option value="">Todas</option>
+                <option value="sin">Sin scoring</option>
+                <option value="con">Con scoring</option>
+            </select>
+        </div>
+        <div>
+            <label for="filterRiesgo" class="filter-label">Riesgo</label>
+            <select id="filterRiesgo">
+                <option value="">Todos</option>
+                <option value="muy_bajo">Muy bajo</option>
+                <option value="bajo">Bajo</option>
+                <option value="medio">Medio</option>
+                <option value="alto">Alto</option>
+            </select>
+        </div>
+        <div>
+            <label for="filterFrom" class="filter-label">Desde</label>
+            <input id="filterFrom" type="date" />
+        </div>
+        <div>
+            <label for="filterTo" class="filter-label">Hasta</label>
+            <input id="filterTo" type="date" />
+        </div>
+        <button type="button" id="btnClearFilters" class="btn btn-secondary btn-sm" style="height: 46px;">Limpiar</button>
     </div>
     
     <p class="status" id="status" style="color: var(--text-muted); font-size: 0.875rem;">Cargando datos...</p>

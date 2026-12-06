@@ -3,6 +3,8 @@ let itemsPerPage = 50;
 let searchQuery = '';
 let totalPages = 1;
 let totalSessions = 0;
+let searchDebounce = null;
+let currentRequest = null;
 
 async function loadSessions(page = 1) {
     const status = document.getElementById('status');
@@ -13,8 +15,20 @@ async function loadSessions(page = 1) {
         params.append('page', page);
         params.append('limit', itemsPerPage);
         if (searchQuery) params.append('search', searchQuery);
+        const filters = getListFilters();
+        Object.entries(filters).forEach(([key, value]) => { if (value) params.append(key, value); });
+        // Guardar los filtros en la URL para poder volver desde el detalle sin perderlos
+        const urlParams = new URLSearchParams();
+        if (searchQuery) urlParams.set('q', searchQuery);
+        Object.entries(filters).forEach(([key, value]) => { if (value) urlParams.set(key, value); });
+        if (page > 1) urlParams.set('page', page);
+        history.replaceState(null, '', urlParams.toString() ? `?${urlParams}` : window.location.pathname);
 
-        const response = await fetch(`/api/latest_sessions.php?${params.toString()}`);
+        // Cancelar la búsqueda anterior para que una respuesta vieja no pise a la nueva
+        if (currentRequest) currentRequest.abort();
+        currentRequest = new AbortController();
+
+        const response = await fetch(`/api/latest_sessions.php?${params.toString()}`, { signal: currentRequest.signal });
         if (response.redirected && response.url.includes('login')) {
             window.location.href = '/login';
             return;
@@ -32,8 +46,13 @@ async function loadSessions(page = 1) {
         currentPage = json.page || 1;
 
         if (!sessions.length) {
-            status.textContent = 'No hay sesiones registradas aún.';
-            container.innerHTML = '<div class="empty-state">Aún no hay datos para mostrar.</div>';
+            if (searchQuery || hasActiveFilters()) {
+                status.textContent = 'Sin resultados.';
+                container.innerHTML = `<div class="empty-state">No hay sesiones para esta búsqueda o filtros. <a href="#" onclick="clearListFilters(); return false;" style="color: var(--primary);">Limpiar filtros</a></div>`;
+            } else {
+                status.textContent = 'No hay sesiones registradas aún.';
+                container.innerHTML = '<div class="empty-state">Todavía no hay sesiones. Aparecen acá cuando el simulador sube la primera.</div>';
+            }
             renderPagination();
             return;
         }
@@ -41,6 +60,7 @@ async function loadSessions(page = 1) {
         renderTable(sessions);
         renderPagination();
     } catch (error) {
+        if (error.name === 'AbortError') return;
         showToast('Error de red al obtener sesiones.', 'error', 5000);
         console.error(error);
     }
@@ -71,7 +91,7 @@ function renderTable(sessions) {
                              session.nivel_riesgo === 'alto' ? 'Alto' : '-';
 
         return `
-        <tr>
+        <tr class="row-link" data-href="/sesion/${session.id}" tabindex="0" title="Ver detalle de la sesión #${session.id}">
             <td data-label="#">#${session.id}</td>
             <td data-label="Fecha">${formatDateAR(session.tested_at)}</td>
             <td data-label="Conductor" style="font-weight: 500;">
@@ -79,7 +99,6 @@ function renderTable(sessions) {
                 <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(session.participant_dni)}</div>
             </td>
             <td data-label="Edad">${session.participant_age ?? '-'}</td>
-            <td data-label="Puntaje" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score : '-'}</td>
             <td data-label="Scoring" style="font-weight: bold; color: ${hasScoring ? 'var(--primary)' : 'var(--text-muted)'};">${hasScoring ? session.instructor_score + ' / 55' : '<span style="color:var(--text-muted);">Sin scoring</span>'}</td>
             <td data-label="Perfil" style="${hasScoring ? 'color:' + profileColor + '; font-weight: 600;' : 'color:var(--text-muted);'}">${hasScoring ? (session.perfil_asignado || '-') : '<span style="color:var(--text-muted);">Sin perfil</span>'}</td>
             <td data-label="Comentario">${escapeHtml(session.participant_comment || '-')}</td>
@@ -98,7 +117,6 @@ function renderTable(sessions) {
                         <th>Fecha</th>
                         <th>Conductor</th>
                         <th>Edad</th>
-                        <th>Puntaje</th>
                         <th>Scoring</th>
                         <th>Perfil</th>
                         <th>Comentario</th>
@@ -152,6 +170,29 @@ function renderPagination() {
     container.innerHTML = html;
 }
 
+function getListFilters() {
+    return {
+        scoring: document.getElementById('filterScoring')?.value || '',
+        riesgo: document.getElementById('filterRiesgo')?.value || '',
+        from: document.getElementById('filterFrom')?.value || '',
+        to: document.getElementById('filterTo')?.value || '',
+    };
+}
+
+function hasActiveFilters() {
+    return Object.values(getListFilters()).some(Boolean);
+}
+
+function clearListFilters() {
+    ['filterScoring', 'filterRiesgo', 'filterFrom', 'filterTo', 'searchInput'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+    });
+    searchQuery = '';
+    currentPage = 1;
+    loadSessions(1);
+}
+
 function goToPage(page) {
     if (page < 1 || page > totalPages) return;
     currentPage = page;
@@ -174,15 +215,51 @@ function escapeHtml(value) {
 }
 
 document.getElementById('searchInput').addEventListener('input', (e) => {
-    searchQuery = e.target.value || '';
-    currentPage = 1;
-    loadSessions(1);
+    // Esperar a que el usuario deje de escribir antes de consultar al servidor
+    clearTimeout(searchDebounce);
+    searchDebounce = setTimeout(() => {
+        searchQuery = (e.target.value || '').trim();
+        currentPage = 1;
+        loadSessions(1);
+    }, 300);
 });
+
+// Toda la fila abre el detalle (salvo que se haga clic en un link o botón)
+document.getElementById('table-container').addEventListener('click', (e) => {
+    if (e.target.closest('a, button, select, input')) return;
+    const row = e.target.closest('tr[data-href]');
+    if (row) window.location.href = row.dataset.href;
+});
+document.getElementById('table-container').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const row = e.target.closest('tr[data-href]');
+    if (row) window.location.href = row.dataset.href;
+});
+
+['filterScoring', 'filterRiesgo', 'filterFrom', 'filterTo'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', () => {
+        currentPage = 1;
+        loadSessions(1);
+    });
+});
+document.getElementById('btnClearFilters')?.addEventListener('click', clearListFilters);
+
+// Restaurar búsqueda y filtros desde la URL (por ejemplo, al volver desde el detalle)
+(function restoreFiltersFromUrl() {
+    const params = new URLSearchParams(window.location.search);
+    const map = { q: 'searchInput', scoring: 'filterScoring', riesgo: 'filterRiesgo', from: 'filterFrom', to: 'filterTo' };
+    Object.entries(map).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el && params.get(key)) el.value = params.get(key);
+    });
+    searchQuery = params.get('q') || '';
+    currentPage = parseInt(params.get('page'), 10) || 1;
+})();
 
 document.addEventListener('DOMContentLoaded', () => {
     const select = document.querySelector('select[onchange]');
     if (select) {
         select.onchange = (e) => changeItemsPerPage(e.target.value);
     }
-    loadSessions(1);
+    loadSessions(currentPage);
 });

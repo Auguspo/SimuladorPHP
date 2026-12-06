@@ -6,7 +6,11 @@ use PDO;
 
 class SessionModel extends BaseModel
 {
-    public function getLatest(int $page = 1, int $limit = 50, ?string $search = null): array
+    /**
+     * @param array $filters Filtros opcionales: 'scoring' => 'con'|'sin', 'riesgo' => nivel_riesgo,
+     *                       'from' / 'to' => fechas YYYY-MM-DD (inclusive).
+     */
+    public function getLatest(int $page = 1, int $limit = 50, ?string $search = null, array $filters = []): array
     {
         if ($page < 1) {
             $page = 1;
@@ -32,8 +36,27 @@ class SessionModel extends BaseModel
             $params[':search_id'] = '%' . $search . '%';
         }
 
+        if (($filters['scoring'] ?? '') === 'sin') {
+            $where .= ' AND ss.session_id IS NULL';
+        } elseif (($filters['scoring'] ?? '') === 'con') {
+            $where .= ' AND ss.session_id IS NOT NULL';
+        }
+        if (!empty($filters['riesgo'])) {
+            $where .= ' AND ss.nivel_riesgo = :riesgo';
+            $params[':riesgo'] = $filters['riesgo'];
+        }
+        if (!empty($filters['from'])) {
+            $where .= ' AND s.tested_at >= :from_date';
+            $params[':from_date'] = $filters['from'] . ' 00:00:00';
+        }
+        if (!empty($filters['to'])) {
+            $where .= ' AND s.tested_at <= :to_date';
+            $params[':to_date'] = $filters['to'] . ' 23:59:59';
+        }
+
         // Contar total
-        $countSql = "SELECT COUNT(*) FROM sessions s JOIN participants p ON p.id = s.participant_id {$where}";
+        $countSql = "SELECT COUNT(*) FROM sessions s JOIN participants p ON p.id = s.participant_id
+            LEFT JOIN session_scorings ss ON s.id = ss.session_id {$where}";
         $countStmt = $this->pdo->prepare($countSql);
         foreach ($params as $key => $val) {
             $countStmt->bindValue($key, $val, PDO::PARAM_STR);
@@ -224,6 +247,7 @@ class SessionModel extends BaseModel
     {
         $stmt = $this->pdo->prepare("
             SELECT s.id, s.external_id, s.tested_at, p.name AS participant_name,
+                   p.dni AS participant_dni, s.participant_age,
                    ss.totalScore AS instructor_score,
                    ss.perfil_asignado,
                    ss.nivel_riesgo,
@@ -246,6 +270,8 @@ class SessionModel extends BaseModel
                 'external_id' => $row['external_id'],
                 'tested_at' => $row['tested_at'],
                 'participant_name' => $row['participant_name'],
+                'participant_dni' => $row['participant_dni'],
+                'participant_age' => $row['participant_age'] !== null ? (int) $row['participant_age'] : null,
                 'instructor_score' => $row['instructor_score'] !== null ? (int) $row['instructor_score'] : null,
                 'perfil_asignado' => $row['perfil_asignado'],
                 'nivel_riesgo' => $row['nivel_riesgo'],

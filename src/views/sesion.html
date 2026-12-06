@@ -18,17 +18,17 @@ $userRole = $_SESSION['role'] ?? 'visualizador';
               <p class="status" id="status" style="color: var(--text-muted); font-size: 0.95rem; margin: 0.5rem 0 0 0;">Cargando sesi&oacute;n...</p>
           </div>
 
-          <div style="display: flex; gap: 0.75rem; align-items: center;" id="header-buttons">
+          <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;" id="header-buttons">
               <!-- Botón Ver Perfil de Conductor (hereda session_id desde PHP) -->
               <?php if ($session_id > 0): ?>
-                  <a href="/sesion/<?= $session_id ?>/perfil" class="btn btn-sm" style="align-items: center; justify-content: center; gap: 0.5rem; background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px; text-decoration: none;">
+                  <a id="btnViewProfile" href="/sesion/<?= $session_id ?>/perfil" class="btn btn-sm" style="align-items: center; justify-content: center; gap: 0.5rem; background: var(--primary); color: #031c37; border: none; border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px; text-decoration: none;">
                       <img src="/assets/icons/personaWhite.svg" style="width: 14px; height: 14px; display: block;" />
                       <span>Ver Perfil</span>
                   </a>
               <?php endif; ?>
               <!-- BotA3n de exportar Scoring -->
               <a id="btnExportScoring" href="#" class="btn btn-sm" style="display: none; align-items: center; justify-content: center; gap: 0.5rem; text-decoration: none; background: transparent; border: 1px solid var(--primary); color: var(--primary); border-radius: 6px; padding: 0 1rem; font-weight: 500; height: 38px;">
-                  <img src="/assets/icons/link.svg" style="width: 14px; height: 14px; display: block;" />
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                   <span>Exportar a Excel</span>
               </a>
               <!-- BotA3n de Scoring -->

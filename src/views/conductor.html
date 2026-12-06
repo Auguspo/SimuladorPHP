@@ -6,8 +6,12 @@ require __DIR__ . '/layout/header.html';
 
 <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-        <h1 style="margin: 0;">Sesiones del conductor</h1>
+        <div>
+            <a href="/participantes" style="color: var(--text-muted); font-size: 0.85rem; text-decoration: none;">&larr; Participantes</a>
+            <h1 id="conductorTitle" style="margin: 0.25rem 0 0 0;">Sesiones del conductor</h1>
+        </div>
     </div>
+    <div id="conductor-summary"></div>
     <p id="status" style="color: var(--text-muted); font-size: 0.875rem;">Cargando...</p>
     <div id="content"></div>
 </div>

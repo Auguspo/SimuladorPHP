@@ -158,7 +158,7 @@ function renderDashboard(data) {
     const html = `
         ${hasFilters ? `
             <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); color: #60a5fa; padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.875rem;">
-                🔍 Mostrando estadísticas filtradas para las condiciones seleccionadas (Filtro Borrados: <b>${escapeHtml(data.filters.deleted || 'N')}</b>).
+                Mostrando estadísticas filtradas (eventos: <b>${escapeHtml(({N: 'vigentes', Y: 'solo borrados', ALL: 'todos'})[data.filters.deleted || 'N'] || data.filters.deleted)}</b>). <a href="#" onclick="clearFilters(); return false;" style="color: inherit; margin-left: 0.5rem;">Limpiar filtros</a>
             </div>
         ` : ''}
 
@@ -201,7 +201,7 @@ function renderDashboard(data) {
 
             <!-- Multi-color Progress Bar -->
             <div style="display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: rgba(0,0,0,0.3); margin-bottom: 1rem;">
-                <div style="width: ${fastPct}%; background: #34d399;" title="RApido (<${formatNumberAR(t.fast_ms/1000, 2)}s): ${ranges.fast}"></div>
+                <div style="width: ${fastPct}%; background: #34d399;" title="Rápido (<${formatNumberAR(t.fast_ms/1000, 2)}s): ${ranges.fast}"></div>
                 <div style="width: ${normalPct}%; background: #60a5fa;" title="Normal (${formatNumberAR(t.fast_ms/1000, 2)}-${formatNumberAR(t.slow_ms/1000, 2)}s): ${ranges.normal}"></div>
                 <div style="width: ${slowPct}%; background: #f87171;" title="Lento (>${formatNumberAR(t.slow_ms/1000, 2)}s): ${ranges.slow}"></div>
             </div>
@@ -209,7 +209,7 @@ function renderDashboard(data) {
             <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 0.85rem;">
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                     <div style="width: 12px; height: 12px; border-radius: 50%; background: #34d399;"></div>
-                    <span>RApido (&lt;${formatNumberAR(t.fast_ms/1000, 2)} s): <b>${ranges.fast}</b> (${fastPct}%)</span>
+                    <span>Rápido (&lt;${formatNumberAR(t.fast_ms/1000, 2)} s): <b>${ranges.fast}</b> (${fastPct}%)</span>
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem;">
                     <div style="width: 12px; height: 12px; border-radius: 50%; background: #60a5fa;"></div>
@@ -235,8 +235,8 @@ function renderDashboard(data) {
                             <tr>
                                 <th>Conductor</th>
                                 <th>Pruebas</th>
-                                <th>Avg (s)</th>
-                                <th>Mín (ms)</th>
+                                <th>Promedio (s)</th>
+                                <th>Mejor (s)</th>
                                 <th>Precisión</th>
                             </tr>
                         </thead>
@@ -289,8 +289,8 @@ function renderLeaderboard(drivers) {
             <tr>
                 <td data-label="Conductor"><b>${medal}</b> ${escapeHtml(d.name)}</td>
                 <td data-label="Pruebas">${d.sessions_count}</td>
-                <td data-label="Avg (ms)"><b style="color: #a78bfa;">${avg} s</b></td>
-                <td data-label="Mín (ms)"><span style="color: #34d399;">${best} s</span></td>
+                <td data-label="Promedio (s)"><b style="color: #a78bfa;">${avg} s</b></td>
+                <td data-label="Mejor (s)"><span style="color: #34d399;">${best} s</span></td>
                 <td data-label="Precisión"><span class="badge ${parseFloat(d.accuracy_pct) >= 80 ? 'badge-active' : 'badge-blocked'}">${acc}%</span></td>
             </tr>
         `;
@@ -313,7 +313,7 @@ function renderStimulusBreakdown(list) {
             <tr>
                 <td data-label="Estímulo"><b>${escapeHtml(s.stimulus)}</b></td>
                 <td data-label="Evaluaciones">${count}</td>
-                <td data-label="Promedio (ms)"><b style="color: #60a5fa;">${avg} ms</b></td>
+                <td data-label="Promedio (s)"><b style="color: #60a5fa;">${avg} s</b></td>
                 <td data-label="Aciertos"><span class="badge ${pctVal >= 80 ? 'badge-active' : 'badge-blocked'}">${aciertos}/${count} (${pctStr}%)</span></td>
             </tr>
         `;

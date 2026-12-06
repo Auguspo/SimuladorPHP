@@ -30,8 +30,25 @@ class SessionController extends ApiController
             $search = null;
         }
 
+        // Filtros opcionales del listado (se validan acá para no pasar valores libres al SQL)
+        $filters = [];
+        $scoring = (string) ($_GET['scoring'] ?? '');
+        if (in_array($scoring, ['con', 'sin'], true)) {
+            $filters['scoring'] = $scoring;
+        }
+        $riesgo = (string) ($_GET['riesgo'] ?? '');
+        if (in_array($riesgo, ['muy_bajo', 'bajo', 'medio', 'alto'], true)) {
+            $filters['riesgo'] = $riesgo;
+        }
+        foreach (['from', 'to'] as $key) {
+            $date = (string) ($_GET[$key] ?? '');
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1) {
+                $filters[$key] = $date;
+            }
+        }
+
         try {
-            $result = $this->sessionModel->getLatest($page, $limit, $search);
+            $result = $this->sessionModel->getLatest($page, $limit, $search, $filters);
             $this->jsonResponse(200, [
                 'ok' => true,
                 'sessions' => $result['data'],

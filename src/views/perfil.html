@@ -99,7 +99,13 @@ if ($instructorDefault === '') {
         <?php endif; ?>
 
         <!-- Perfil asignado -->
-        <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid;">
+        <?php
+        // Color del nivel de riesgo (RGB) usado en el borde y en el badge
+        $riskRgb = ($nivelRiesgo === 'muy_bajo' || $nivelRiesgo === 'bajo') ? '52,211,153'
+            : (($nivelRiesgo === 'medio') ? '250,204,21'
+            : (($nivelRiesgo === 'alto') ? '248,113,113' : '148,163,184'));
+        ?>
+        <div style="background: rgba(15,23,42,0.4); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; border-left: 6px solid rgb(<?= $riskRgb ?>);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
                 <div style="flex: 1; min-width: 280px;">
                     <h2 style="margin: 0 0 0.5rem 0; font-size: 1.25rem; color: white;"><?= htmlspecialchars($perfilAsignado) ?></h2>
@@ -108,15 +114,7 @@ if ($instructorDefault === '') {
                         <span style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); color: #60a5fa; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600;">
                             Puntaje: <span style="color: white;"><?= (int)$totalScore ?> / <?= $scoreMax ?></span>
                         </span>
-                        <span style="background: rgba(<?= 
-                            ($nivelRiesgo === 'muy_bajo' || $nivelRiesgo === 'bajo') ? '52,211,153' : 
-                            (($nivelRiesgo === 'medio') ? '250,204,21' : 
-                            (($nivelRiesgo === 'alto') ? '248,113,113' : '148,163,184'))
-                        ?>, 0.15); border: 1px solid rgba(<?= 
-                            ($nivelRiesgo === 'muy_bajo' || $nivelRiesgo === 'bajo') ? '52,211,153' : 
-                            (($nivelRiesgo === 'medio') ? '250,204,21' : 
-                            (($nivelRiesgo === 'alto') ? '248,113,113' : '148,163,184'))
-                        ?>, 0.3); color: #031c37; padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase;">
+                        <span style="background: rgba(<?= $riskRgb ?>, 0.15); border: 1px solid rgba(<?= $riskRgb ?>, 0.5); color: rgb(<?= $riskRgb ?>); padding: 0.4rem 0.8rem; border-radius: 6px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase;">
                             Riesgo: <?= htmlspecialchars(App\Models\DriverProfileModel::riskLabel($nivelRiesgo ?? '-')) ?>
                         </span>
                     </div>
@@ -528,9 +526,13 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function cancelRetraining() {
-    if (confirm('¿Cancelar el reentrenamiento? Los cambios no guardados se perderán.')) {
-        location.reload();
-    }
+    window.statusModal(
+        'Cancelar reentrenamiento',
+        'Los cambios que no guardaste se van a perder.',
+        false,
+        true,
+        (confirmed) => { if (confirmed) location.reload(); }
+    );
 }
 </script>
 

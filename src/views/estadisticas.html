@@ -34,15 +34,15 @@ require __DIR__ . '/layout/header.html';
                 <input type="date" id="filterTo" onchange="applyStatsFilters()" />
             </div>
             <div>
-                <label for="filterDeleted" style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Eventos Borrados</label>
+                <label for="filterDeleted" style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Eventos</label>
                 <select id="filterDeleted" onchange="applyStatsFilters()">
-                    <option value="N" selected>N (Vigentes - Predeterminado)</option>
-                    <option value="Y">Y (Solo Borrados)</option>
-                    <option value="ALL">All (Todos los eventos)</option>
+                    <option value="N" selected>Vigentes</option>
+                    <option value="Y">Solo borrados</option>
+                    <option value="ALL">Todos</option>
                 </select>
             </div>
             <div>
-                <!-- <button type="button" class="btn btn-secondary btn-block btn-sm" onclick="clearFilters()" style="padding: 0.65rem 1rem;">Limpiar Filtros</button> -->
+                <button type="button" class="btn btn-secondary btn-block btn-sm" onclick="clearFilters()" style="padding: 0.65rem 1rem;">Limpiar filtros</button>
             </div>
         </div>
     </div>
