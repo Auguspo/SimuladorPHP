@@ -32,10 +32,15 @@ $helpHref = '/documentacion#' . ($helpAnchor ?? ($helpAnchors[$activeMenu ?? '']
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= htmlspecialchars($pageTitle ?? 'Simulador Telemetría') ?></title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <script>try { if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); } catch (e) {}</script>
     <link rel="stylesheet" href="/css/style.css?v=<?= time() ?>" />
+    <link rel="stylesheet" href="/css/theme-light.css?v=<?= time() ?>" />
     <script src="/js/formatters.js?v=<?= time() ?>"></script>
     <script src="/js/statusModal_v2.js?v=<?= time() ?>"></script>
     <link rel="stylesheet" href="/css/toast.css?v=<?= time() ?>" />
