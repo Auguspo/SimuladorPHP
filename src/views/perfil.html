@@ -29,6 +29,9 @@ $checklistLabels = $checklistLabels ?? [];
 $criticalKeys = $criticalKeys ?? [];
 $scoreMax = (int) ($scale['total_max'] ?? 55);
 
+// El vínculo se guarda con el dictamen; una vez aprobado, se cambia con su propio botón.
+$canLink = $canManage && ($requiereReentrenamiento || $reentrenamientoCompletado);
+
 $instructorDefault = trim((string) (($_SESSION['first_name'] ?? '') . ' ' . ($_SESSION['last_name'] ?? '')));
 if ($instructorDefault === '') {
     $instructorDefault = (string) ($_SESSION['name'] ?? '');
@@ -233,8 +236,8 @@ if ($instructorDefault === '') {
                 Seleccioná la sesión posterior (cargada por la ESP32) que deseás vincular como reentrenamiento de esta sesión.
             </p>
             <?php if (!empty($retrainingCandidates)): ?>
-                <select id="retrainingSessionSelect" name="retraining_session_id" class="field">
-                    <option value="">-- Seleccionar una sesión posterior del mismo conductor --</option>
+                <select id="retrainingSessionSelect" name="retraining_session_id" class="field"<?= $canLink ? '' : ' disabled' ?>>
+                    <option value=""><?= $reentrenamientoCompletado ? '-- Sin sesión vinculada --' : '-- Seleccionar una sesión posterior del mismo conductor --' ?></option>
                     <?php foreach ($retrainingCandidates as $c): ?>
                         <option value="<?= $c['id'] ?>"
                             <?= (!empty($c['original_session_id']) && $c['original_session_id'] == $sessionId) ? 'selected' : '' ?>>
@@ -246,6 +249,13 @@ if ($instructorDefault === '') {
                         </option>
                     <?php endforeach; ?>
                 </select>
+                <?php if ($canLink && $reentrenamientoCompletado): ?>
+                    <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
+                        <button type="button" class="btn" id="btnSaveLink" onclick="saveRetrainingLink()">Guardar vínculo</button>
+                    </div>
+                <?php elseif ($canLink): ?>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">Se guarda junto con el resultado del checklist. Después de aprobar también se puede cambiar.</p>
+                <?php endif; ?>
             <?php else: ?>
                 <select id="retrainingSessionSelect" name="retraining_session_id" style="width: 100%; padding: 0.85rem; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #94a3b8;" disabled>
                     <option value="" disabled selected>Sin sesiones disponibles para este conductor</option>
@@ -516,15 +526,32 @@ function saveRetraining(e) {
     return false;
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-    const saved = <?= json_encode($retrainingResult['checklist'] ?? []) ?>;
-    if (saved && typeof saved === 'object') {
-        Object.entries(saved).forEach(([key, value]) => {
-            const cb = document.querySelector(`#retrainingForm input[name="${key}"]`);
-            if (cb) cb.checked = String(value) === '1';
+async function saveRetrainingLink() {
+    const btn = document.getElementById('btnSaveLink');
+    const value = document.getElementById('retrainingSessionSelect').value;
+    btn.disabled = true;
+    try {
+        const response = await fetch('/api/scoring/retraining', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: <?= (int) $sessionId ?>,
+                link_only: true,
+                retraining_session_id: value ? parseInt(value, 10) : null
+            })
         });
+        const json = await response.json();
+        if (json.ok) {
+            showToast(value ? 'Sesión de reentrenamiento vinculada.' : 'Se quitó el vínculo.', 'success', 4000);
+            setTimeout(() => location.reload(), 800);
+            return;
+        }
+        showToast(json.error || 'No se pudo guardar el vínculo.', 'error', 5000);
+    } catch (e) {
+        showToast('Error de red al guardar el vínculo.', 'error', 5000);
     }
-});
+    btn.disabled = false;
+}
 
 function cancelRetraining() {
     window.statusModal(

@@ -171,7 +171,7 @@ function renderTable(participants, totalFiltered, totalPages) {
             <td data-label="Perfil Última Sesión" style="${participant.last_score !== null ? 'font-weight: 700;' : 'color: var(--text-muted);'}">
                 ${participant.last_score !== null
                     ? `<span style="color: ${participant.last_nivel_riesgo === 'muy_bajo' || participant.last_nivel_riesgo === 'bajo' ? '#34d399' : participant.last_nivel_riesgo === 'medio' ? '#facc15' : participant.last_nivel_riesgo === 'alto' ? '#f87171' : '#94a3b8'};">${escapeHtml(participant.last_profile || '-')}</span>`
-                    : '<span style="color: var(--text-muted);">Sin sesión</span>'
+                    : `<span style="color: var(--text-muted);">${participant.sessions_count > 0 ? 'Sin scoring' : 'Sin sesión'}</span>`
                 }
             </td>
             <td data-label="Acciones" style="text-align: right;">
