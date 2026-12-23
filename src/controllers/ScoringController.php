@@ -126,6 +126,11 @@ class ScoringController extends ApiController
         $completed = !empty($data['completed']);
         $retrainingSessionId = !empty($data['retraining_session_id']) ? (int) $data['retraining_session_id'] : null;
 
+        // Solo cambiar la sesión vinculada, sin tocar el dictamen ni el checklist.
+        if (!empty($data['link_only'])) {
+            $this->saveRetrainingLink($session, $retrainingSessionId);
+        }
+
         $instructorName = trim((string) ($data['instructor_name'] ?? ''));
         $evaluatedAt = trim((string) ($data['evaluated_at'] ?? ''));
         $checklist = is_array($data['checklist'] ?? null) ? $data['checklist'] : [];
@@ -167,7 +172,53 @@ class ScoringController extends ApiController
             }
         }
 
-        // Validar la sesión de reentrenamiento antes de vincularla.
+        $retrainingSessionId = $this->validateRetrainingSession($session, $retrainingSessionId);
+
+        try {
+            if (!$this->scoringModel->saveRetrainingResult($sessionId, $completed, [
+                'instructor_name' => $instructorName,
+                'evaluated_at' => $evaluatedAt,
+                'checklist' => $checklist,
+            ])) {
+                $this->jsonResponse(409, ['ok' => false, 'error' => 'No se pudo actualizar el reentrenamiento']);
+            }
+
+            if (array_key_exists('retraining_session_id', $data)) {
+                $this->scoringModel->replaceRetrainingLink($sessionId, $retrainingSessionId);
+            }
+
+            $this->jsonResponse(200, ['ok' => true, 'message' => 'Resultado de reentrenamiento guardado']);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error al guardar el reentrenamiento']);
+        }
+    }
+
+    /** Cambia (o quita, con null) la sesión vinculada de una sesión original. Siempre responde y termina. */
+    private function saveRetrainingLink(array $session, ?int $retrainingSessionId): void
+    {
+        $sessionId = (int) $session['id'];
+        $scoring = $this->scoringModel->getBySessionId($sessionId);
+        if ($scoring === null || (empty($scoring['requiere_reentrenamiento']) && empty($scoring['reentrenamiento_completado']))) {
+            $this->jsonResponse(409, ['ok' => false, 'error' => 'Esta sesión no tiene un reentrenamiento para vincular.']);
+        }
+
+        $retrainingSessionId = $this->validateRetrainingSession($session, $retrainingSessionId);
+
+        try {
+            $this->scoringModel->replaceRetrainingLink($sessionId, $retrainingSessionId);
+            $this->jsonResponse(200, ['ok' => true, 'message' => 'Vínculo de reentrenamiento guardado']);
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error al guardar el vínculo']);
+        }
+    }
+
+    /** Valida la sesión de reentrenamiento y devuelve su ID interno (null si no se eligió ninguna). */
+    private function validateRetrainingSession(array $session, ?int $retrainingSessionId): ?int
+    {
+        $sessionId = (int) $session['id'];
+
         if ($retrainingSessionId !== null) {
             if ($retrainingSessionId === $sessionId) {
                 $this->jsonResponse(400, ['ok' => false, 'error' => 'Una sesión no puede ser reentrenamiento de sí misma']);
@@ -196,26 +247,9 @@ class ScoringController extends ApiController
                 $this->jsonResponse(400, ['ok' => false, 'error' => 'La sesión ya está vinculada a otra sesión original']);
             }
 
-            $retrainingSessionId = (int) $candidate['id'];
+            return (int) $candidate['id'];
         }
 
-        try {
-            if (!$this->scoringModel->saveRetrainingResult($sessionId, $completed, [
-                'instructor_name' => $instructorName,
-                'evaluated_at' => $evaluatedAt,
-                'checklist' => $checklist,
-            ])) {
-                $this->jsonResponse(409, ['ok' => false, 'error' => 'No se pudo actualizar el reentrenamiento']);
-            }
-
-            if ($retrainingSessionId !== null) {
-                $this->scoringModel->linkRetrainingSession($retrainingSessionId, $sessionId);
-            }
-
-            $this->jsonResponse(200, ['ok' => true, 'message' => 'Resultado de reentrenamiento guardado']);
-        } catch (Throwable $e) {
-            error_log($e->getMessage());
-            $this->jsonResponse(500, ['ok' => false, 'error' => 'Error al guardar el reentrenamiento']);
-        }
+        return null;
     }
 }

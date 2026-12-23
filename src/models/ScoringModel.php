@@ -317,6 +317,28 @@ class ScoringModel extends BaseModel
         ]);
     }
 
+    /**
+     * Deja $retrainingSessionId como única sesión de reentrenamiento de la original:
+     * desvincula la que hubiera antes. Con null solo desvincula.
+     */
+    public function replaceRetrainingLink(int $originalSessionId, ?int $retrainingSessionId): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $stmt = $this->pdo->prepare('UPDATE sessions SET original_session_id = NULL WHERE original_session_id = :original');
+            $stmt->execute([':original' => $originalSessionId]);
+            if ($retrainingSessionId !== null) {
+                $this->linkRetrainingSession($retrainingSessionId, $originalSessionId);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $e) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     public function computeProfile(int $totalScore): array
     {
         $profile = $this->profileModel->getProfileByScore($totalScore);
