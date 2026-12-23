@@ -7,6 +7,11 @@ require __DIR__ . '/layout/header.html';
 function docImg(string $file, string $alt, string $caption = ''): void
 {
     $src = '/assets/docs/' . $file;
+    // Versión por fecha del archivo: al reemplazar una captura, el navegador y la CDN piden la nueva.
+    $path = PROJECT_ROOT . '/public_html/assets/docs/' . $file;
+    if (is_file($path)) {
+        $src .= '?v=' . filemtime($path);
+    }
     echo '<figure class="doc-fig"><a href="' . htmlspecialchars($src) . '" target="_blank" rel="noopener">'
         . '<img src="' . htmlspecialchars($src) . '" alt="' . htmlspecialchars($alt) . '" loading="lazy" /></a>';
     if ($caption !== '') {
