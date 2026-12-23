@@ -1,19 +1,9 @@
 let currentSessionData = null;
 
-// Estilo de los botones de la cabecera: 'primary' (verde lleno) u 'outline' (borde)
+// Estilo de los botones de la cabecera: 'primary' (azul lleno) u 'outline' (borde).
+// Los colores de cada tema están en style.css y theme-light.css (.btn-outline).
 function setHeaderButtonVariant(btn, variant) {
-    const icon = btn.querySelector('img');
-    if (variant === 'primary') {
-        btn.style.background = 'var(--accent)';
-        btn.style.color = '#fff';
-        btn.style.border = '1px solid var(--accent)';
-        if (icon) icon.style.filter = 'brightness(0) invert(1)';
-    } else {
-        btn.style.background = 'transparent';
-        btn.style.color = 'var(--text-main)';
-        btn.style.border = '1px solid var(--border)';
-        if (icon) icon.style.filter = 'brightness(0) invert(1)';
-    }
+    btn.classList.toggle('btn-outline', variant !== 'primary');
 }
 
 async function loadSession() {

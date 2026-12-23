@@ -341,6 +341,22 @@ select:focus {
     background: #475569;
 }
 
+/* Botón con borde y fondo transparente */
+.btn.btn-outline {
+    background: transparent;
+    color: var(--text-main);
+    border: 1px solid var(--border);
+}
+
+.btn.btn-outline:hover {
+    background: rgba(148, 163, 184, 0.15);
+}
+
+/* Íconos de los botones: blancos salvo en el tema claro con .btn-outline */
+#header-buttons .btn img {
+    filter: brightness(0) invert(1);
+}
+
 .btn-danger {
     background: rgba(239, 68, 68, 0.2);
     color: #f87171;
