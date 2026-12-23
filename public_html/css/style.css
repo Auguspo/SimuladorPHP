@@ -1051,3 +1051,13 @@ label.tile-label, .tile-label {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* Badge de nivel de riesgo (tabla de perfiles de conductor) */
+.risk-badge { display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #cbd5e1; background: rgba(148,163,184,0.15); border: 1px solid rgba(148,163,184,0.4); }
+.risk-badge--muy_bajo, .risk-badge--bajo { color: #34d399; background: rgba(52,211,153,0.15); border-color: rgba(52,211,153,0.45); }
+.risk-badge--medio { color: #facc15; background: rgba(250,204,21,0.15); border-color: rgba(250,204,21,0.45); }
+.risk-badge--alto { color: #f87171; background: rgba(248,113,113,0.15); border-color: rgba(248,113,113,0.45); }
+
+/* Opciones de los desplegables: fondo oscuro para que el texto claro se lea */
+select option, select optgroup { background-color: var(--card-bg); color: var(--text-main); }

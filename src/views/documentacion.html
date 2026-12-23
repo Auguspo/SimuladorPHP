@@ -16,24 +16,26 @@ function docImg(string $file, string $alt, string $caption = ''): void
 }
 ?>
 <style>
+    /* Colores con variables del panel: funcionan en tema oscuro y claro (theme-light.css). */
     .doc-layout { display: grid; grid-template-columns: 260px 1fr; gap: 2rem; align-items: start; }
     .doc-toc { position: sticky; top: 1rem; background: rgba(15,23,42,0.5); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; max-height: calc(100vh - 2rem); overflow-y: auto; font-size: 0.85rem; }
     .doc-toc h3 { margin: 1rem 0 0.5rem 0; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
     .doc-toc h3:first-child { margin-top: 0; }
-    .doc-toc a { display: block; padding: 0.3rem 0.5rem; color: #cbd5e1; text-decoration: none; border-radius: 6px; }
-    .doc-toc a:hover { background: rgba(255,255,255,0.05); color: var(--primary); }
-    .doc-body { min-width: 0; line-height: 1.65; color: #e2e8f0; }
-    .doc-body section { scroll-margin-top: 6rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .doc-body h2 { font-size: 1.35rem; margin: 0 0 0.75rem 0; color: white; }
-    .doc-body h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem 0; color: white; }
+    .doc-toc a { display: block; padding: 0.3rem 0.5rem; color: var(--text-main); opacity: 0.85; text-decoration: none; border-radius: 6px; }
+    .doc-toc a:hover { background: rgba(255,255,255,0.05); color: var(--primary); opacity: 1; }
+    .doc-body { min-width: 0; line-height: 1.65; color: var(--text-main); }
+    .doc-body section { scroll-margin-top: 6rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    .doc-body h2 { font-size: 1.35rem; margin: 0 0 0.75rem 0; color: var(--text-main); }
+    .doc-body h3 { font-size: 1.05rem; margin: 1.25rem 0 0.5rem 0; color: var(--text-main); }
+    .doc-body a { color: var(--accent); }
     .doc-part { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--primary); margin: 0 0 1rem 0; font-weight: 700; }
     .doc-body p { margin: 0.5rem 0; }
     .doc-body ol, .doc-body ul { margin: 0.5rem 0; padding-left: 1.4rem; }
     .doc-body li { margin: 0.3rem 0; }
     .doc-body table { width: 100%; border-collapse: collapse; margin: 0.75rem 0; font-size: 0.9rem; }
-    .doc-body th, .doc-body td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid rgba(255,255,255,0.08); vertical-align: top; }
+    .doc-body th, .doc-body td { text-align: left; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text-main); }
     .doc-body th { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .doc-body code, .doc-key { background: rgba(255,255,255,0.08); border-radius: 4px; padding: 0.05rem 0.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
+    .doc-body code, .doc-key { background: rgba(255,255,255,0.08); color: var(--text-main); border-radius: 4px; padding: 0.05rem 0.4rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85em; }
     .doc-note { background: rgba(96,165,250,0.08); border: 1px solid rgba(96,165,250,0.3); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
     .doc-warn { background: rgba(250,204,21,0.08); border: 1px solid rgba(250,204,21,0.35); border-radius: 8px; padding: 0.75rem 1rem; margin: 0.75rem 0; }
     .doc-fig { margin: 1rem 0; }
@@ -45,6 +47,24 @@ function docImg(string $file, string $alt, string $caption = ''): void
     .doc-flow { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
     .doc-flow span { background: rgba(113,255,0,0.08); border: 1px solid rgba(113,255,0,0.3); color: #d9f99d; border-radius: 6px; padding: 0.35rem 0.7rem; font-size: 0.85rem; }
     .doc-flow b { color: var(--text-muted); }
+    .doc-ok { color: #34d399; }
+    .doc-err { color: #f87171; }
+    .doc-to { color: #facc15; }
+
+    /* Tema claro */
+    html[data-theme="light"] .doc-toc { background: #f8fafc; }
+    html[data-theme="light"] .doc-toc a { color: #1e293b; opacity: 1; }
+    html[data-theme="light"] .doc-toc a:hover { background: rgba(15,23,42,0.06); color: var(--primary); }
+    html[data-theme="light"] .doc-body { color: #1e293b; }
+    html[data-theme="light"] .doc-body h2, html[data-theme="light"] .doc-body h3 { color: #0f172a; }
+    html[data-theme="light"] .doc-body code, html[data-theme="light"] .doc-key { background: #e2e8f0; color: #0f172a; }
+    html[data-theme="light"] .doc-note { background: #eff6ff; border-color: #93c5fd; }
+    html[data-theme="light"] .doc-warn { background: #fefce8; border-color: #facc15; }
+    html[data-theme="light"] .doc-flow span { background: #f0fdf4; border-color: #86efac; color: #166534; }
+    html[data-theme="light"] .doc-ok { color: #047857; }
+    html[data-theme="light"] .doc-err { color: #dc2626; }
+    html[data-theme="light"] .doc-to { color: #a16207; }
+
     @media (max-width: 900px) {
         .doc-layout { grid-template-columns: 1fr; }
         .doc-toc { position: static; max-height: none; }
@@ -207,9 +227,9 @@ function docImg(string $file, string $alt, string $caption = ''): void
                 <table>
                     <thead><tr><th>Resultado</th><th>Significado</th></tr></thead>
                     <tbody>
-                        <tr><td><strong style="color:#34d399;">ACIERTO</strong></td><td>El conductor respondió correctamente dentro del tiempo permitido.</td></tr>
-                        <tr><td><strong style="color:#f87171;">ERROR</strong></td><td>El conductor respondió con la acción incorrecta.</td></tr>
-                        <tr><td><strong style="color:#facc15;">TIMEOUT</strong></td><td>No hubo respuesta dentro del tiempo máximo permitido.</td></tr>
+                        <tr><td><strong class="doc-ok">ACIERTO</strong></td><td>El conductor respondió correctamente dentro del tiempo permitido.</td></tr>
+                        <tr><td><strong class="doc-err">ERROR</strong></td><td>El conductor respondió con la acción incorrecta.</td></tr>
+                        <tr><td><strong class="doc-to">TIMEOUT</strong></td><td>No hubo respuesta dentro del tiempo máximo permitido.</td></tr>
                     </tbody>
                 </table>
                 <div class="doc-note">Si al activarse un estímulo de freno o acelerador el pedal contrario ya estaba en uso (por ejemplo, el conductor seguía acelerando con normalidad), el sistema <strong>no</strong> lo marca como error: se interpreta como continuidad de manejo, no como confusión de pedales.</div>

@@ -152,3 +152,10 @@ html[data-theme="light"] .rank-pos.rank-top { color: #ffffff; }
 html[data-theme="light"] .theme-toggle .icon-sun { display: block; }
 html[data-theme="light"] .theme-toggle .icon-moon { display: none; }
 @media print { .theme-toggle { display: none; } }
+
+
+/* Badge de nivel de riesgo */
+html[data-theme="light"] .risk-badge { color: #334155; background: #f1f5f9; border-color: #cbd5e1; }
+html[data-theme="light"] .risk-badge--muy_bajo, html[data-theme="light"] .risk-badge--bajo { color: #047857; background: #ecfdf5; border-color: #6ee7b7; }
+html[data-theme="light"] .risk-badge--medio { color: #a16207; background: #fefce8; border-color: #facc15; }
+html[data-theme="light"] .risk-badge--alto { color: #b91c1c; background: #fef2f2; border-color: #fca5a5; }

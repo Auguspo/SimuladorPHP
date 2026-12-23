@@ -384,15 +384,7 @@ $canManageUsers = ($role === 'master' || $role === 'instructor');
                                     </span>
                                 </td>
                                 <td style="padding: 1rem 0.5rem;">
-                                    <span style="display: inline-block; padding: 0.25rem 0.75rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #031c37; background: rgba(<?= 
-                                        ($p['nivel_riesgo'] === 'muy_bajo' || $p['nivel_riesgo'] === 'bajo') ? '52,211,153' : 
-                                        (($p['nivel_riesgo'] === 'medio') ? '250,204,21' : 
-                                        (($p['nivel_riesgo'] === 'alto') ? '248,113,113' : '148,163,184'))
-                                    ?>, 0.15); border: 1px solid rgba(<?= 
-                                        ($p['nivel_riesgo'] === 'muy_bajo' || $p['nivel_riesgo'] === 'bajo') ? '52,211,153' : 
-                                        (($p['nivel_riesgo'] === 'medio') ? '250,204,21' : 
-                                        (($p['nivel_riesgo'] === 'alto') ? '248,113,113' : '148,163,184'))
-                                    ?>, 0.3);">
+                                    <span class="risk-badge risk-badge--<?= htmlspecialchars(in_array($p['nivel_riesgo'] ?? '', ['muy_bajo','bajo','medio','alto'], true) ? $p['nivel_riesgo'] : 'none') ?>">
                                         <?= htmlspecialchars(App\Models\DriverProfileModel::riskLabel($p['nivel_riesgo'] ?? '-')) ?>
                                     </span>
                                 </td>
