@@ -744,7 +744,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 @media (max-width: 900px) {
     .toolbar {
-        grid-template-columns: 1fr 1fr !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
     }
     .toolbar > div:first-child {
         grid-column: 1 / -1;

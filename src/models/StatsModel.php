@@ -6,6 +6,8 @@ use PDO;
 
 class StatsModel extends BaseModel
 {
+    private const ACTIVE_PARTICIPANTS = "s.participant_id IN (SELECT id FROM participants WHERE deleted = 'N')";
+
     /** Umbrales configurables (/opciones → Reglas y umbrales). Antes estaban fijos acá. */
     public function getSettings(): array
     {
@@ -19,7 +21,8 @@ class StatsModel extends BaseModel
 
     private function buildWhereClause(?int $participantId, ?string $fromDate, ?string $toDate, string $deletedFilter, array &$params): string
     {
-        $whereConditions = [];
+        // Los conductores eliminados no cuentan en las estadísticas.
+        $whereConditions = [self::ACTIVE_PARTICIPANTS];
 
         if ($participantId !== null) {
             $whereConditions[] = 's.participant_id = :participant_id';
@@ -39,7 +42,7 @@ class StatsModel extends BaseModel
             $whereConditions[] = 'se.is_deleted = 1';
         }
 
-        return !empty($whereConditions) ? 'WHERE ' . implode(' AND ', $whereConditions) : '';
+        return 'WHERE ' . implode(' AND ', $whereConditions);
     }
 
     /**
@@ -48,7 +51,7 @@ class StatsModel extends BaseModel
      */
     private function getRiskSummary(?int $participantId, ?string $fromDate, ?string $toDate): array
     {
-        $conditions = [];
+        $conditions = [self::ACTIVE_PARTICIPANTS];
         $params = [];
         if ($participantId !== null) {
             $conditions[] = 's.participant_id = :participant_id';
@@ -62,9 +65,10 @@ class StatsModel extends BaseModel
             $conditions[] = 's.tested_at <= :to_date';
             $params[':to_date'] = $toDate . ' 23:59:59';
         }
-        $where = $conditions ? 'AND ' . implode(' AND ', $conditions) : '';
+        $where = 'AND ' . implode(' AND ', $conditions);
 
-        $scale = (new ScoringModel())->getScale();
+        $scoringModel = new ScoringModel();
+        $scale = $scoringModel->getScale();
         $sql = "SELECT s.id, s.participant_id, s.tested_at, ss.totalScore, ss.nivel_riesgo,
                        (SELECT COUNT(*) FROM session_scoring_items si WHERE si.session_id = s.id) AS items
                   FROM sessions s
@@ -87,8 +91,10 @@ class StatsModel extends BaseModel
             // Cada conductor cuenta una vez, con su scoring más reciente
             if (!isset($seen[$row['participant_id']])) {
                 $seen[$row['participant_id']] = true;
-                if (isset($levels[$row['nivel_riesgo']])) {
-                    $levels[$row['nivel_riesgo']]++;
+                // Scorings anteriores a los perfiles: el nivel sale del puntaje, sin guardarlo.
+                $level = $row['nivel_riesgo'] ?? $scoringModel->computeProfile((int) $row['totalScore'])['nivel_riesgo'];
+                if ($level !== null && isset($levels[$level])) {
+                    $levels[$level]++;
                 }
             }
         }
@@ -110,6 +116,9 @@ class StatsModel extends BaseModel
         $fastThreshold = $settings['fast_threshold_ms'];
         $slowThreshold = $settings['slow_threshold_ms'];
 
+        // Un tiempo de 0 ms significa que no hubo respuesta medida: no entra en promedios,
+        // récords ni rangos de velocidad, pero el evento sí cuenta para la precisión.
+
         // KPIs
         $stmtSessions = $this->pdo->prepare("SELECT COUNT(DISTINCT s.id) FROM sessions s JOIN session_events se ON se.session_id = s.id {$whereClause}");
         $stmtSessions->execute($params);
@@ -122,8 +131,8 @@ class StatsModel extends BaseModel
         $sqlEvents = "SELECT 
                 COUNT(*) AS total_events,
                 SUM(CASE WHEN se.result = 'ACIERTO' THEN 1 ELSE 0 END) AS total_aciertos,
-                AVG(se.time_ms) AS avg_reaction_ms,
-                MIN(se.time_ms) AS min_reaction_ms
+                AVG(NULLIF(se.time_ms, 0)) AS avg_reaction_ms,
+                MIN(NULLIF(se.time_ms, 0)) AS min_reaction_ms
              FROM session_events se
              JOIN sessions s ON s.id = se.session_id
              {$whereClause}";
@@ -132,12 +141,15 @@ class StatsModel extends BaseModel
         $eventsStats = $stmtEvents->fetch(PDO::FETCH_ASSOC) ?: [];
 
         $sqlClutch = "SELECT 
-                AVG(cm.count) AS avg_clutch_count,
-                AVG(cm.total_time_s) AS avg_clutch_time_s
-             FROM clutch_metrics cm
-             JOIN sessions s ON s.id = cm.session_id
-             JOIN session_events se ON se.session_id = s.id
-             {$whereClause}";
+                AVG(t.clutch_count) AS avg_clutch_count,
+                AVG(t.clutch_time_s) AS avg_clutch_time_s
+             FROM (
+                SELECT DISTINCT cm.session_id, cm.count AS clutch_count, cm.total_time_s AS clutch_time_s
+                FROM clutch_metrics cm
+                JOIN sessions s ON s.id = cm.session_id
+                JOIN session_events se ON se.session_id = s.id
+                {$whereClause}
+             ) t";
         $stmtClutch = $this->pdo->prepare($sqlClutch);
         $stmtClutch->execute($params);
         $clutchStats = $stmtClutch->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -147,8 +159,8 @@ class StatsModel extends BaseModel
                 se.stimulus,
                 COUNT(*) AS count,
                 SUM(CASE WHEN se.result = 'ACIERTO' THEN 1 ELSE 0 END) AS aciertos,
-                AVG(se.time_ms) AS avg_ms,
-                MIN(se.time_ms) AS min_ms
+                AVG(NULLIF(se.time_ms, 0)) AS avg_ms,
+                MIN(NULLIF(se.time_ms, 0)) AS min_ms
              FROM session_events se
              JOIN sessions s ON s.id = se.session_id
              {$whereClause}
@@ -162,8 +174,8 @@ class StatsModel extends BaseModel
         $sqlDrivers = "SELECT 
                 p.id, p.name, p.dni,
                 COUNT(DISTINCT s.id) AS sessions_count,
-                AVG(se.time_ms) AS avg_reaction_ms,
-                MIN(se.time_ms) AS best_reaction_ms,
+                AVG(NULLIF(se.time_ms, 0)) AS avg_reaction_ms,
+                MIN(NULLIF(se.time_ms, 0)) AS best_reaction_ms,
                 SUM(CASE WHEN se.result = 'ACIERTO' THEN 1 ELSE 0 END) * 100.0 / COUNT(se.id) AS accuracy_pct
              FROM participants p
              JOIN sessions s ON s.participant_id = p.id
@@ -179,7 +191,7 @@ class StatsModel extends BaseModel
         // muchos errores no queda primero (400 ms con 100 % = 400; 350 ms con 50 % = 700).
         foreach ($driverLeaderboard as &$driver) {
             $acc = (float) $driver['accuracy_pct'];
-            $driver['effective_ms'] = $acc > 0 ? round((float) $driver['avg_reaction_ms'] / ($acc / 100), 1) : null;
+            $driver['effective_ms'] = $acc > 0 && $driver['avg_reaction_ms'] !== null ? round((float) $driver['avg_reaction_ms'] / ($acc / 100), 1) : null;
         }
         unset($driver);
         usort($driverLeaderboard, function ($a, $b) {
@@ -192,7 +204,7 @@ class StatsModel extends BaseModel
         $sqlMonthly = "SELECT
                 DATE_FORMAT(s.tested_at, '%Y-%m') AS month,
                 COUNT(DISTINCT s.id) AS sessions,
-                AVG(se.time_ms) AS avg_reaction_ms,
+                AVG(NULLIF(se.time_ms, 0)) AS avg_reaction_ms,
                 SUM(CASE WHEN se.result = 'ACIERTO' THEN 1 ELSE 0 END) * 100.0 / COUNT(se.id) AS accuracy_pct
              FROM session_events se
              JOIN sessions s ON s.id = se.session_id
@@ -206,7 +218,7 @@ class StatsModel extends BaseModel
 
         // Ranges
         $sqlRanges = "SELECT
-                SUM(CASE WHEN se.time_ms < {$fastThreshold} THEN 1 ELSE 0 END) AS fast_count,
+                SUM(CASE WHEN se.time_ms > 0 AND se.time_ms < {$fastThreshold} THEN 1 ELSE 0 END) AS fast_count,
                 SUM(CASE WHEN se.time_ms >= {$fastThreshold} AND se.time_ms <= {$slowThreshold} THEN 1 ELSE 0 END) AS normal_count,
                 SUM(CASE WHEN se.time_ms > {$slowThreshold} THEN 1 ELSE 0 END) AS slow_count
              FROM session_events se

@@ -10,7 +10,7 @@ async function loadParticipantsDropdown() {
         const response = await fetch('/api/participants.php');
         const json = await response.json();
         if (json.ok && Array.isArray(json.participants)) {
-            allParticipants = json.participants;
+            allParticipants = json.participants.filter(p => p.deleted !== 'Y');
         }
     } catch (e) {
         console.error('Error al cargar participantes:', e);
@@ -268,15 +268,15 @@ function renderMonthly(monthly) {
 function renderDashboard(data) {
     const container = document.getElementById('stats-container');
     const k = data.kpis;
-    const t = data.thresholds || { fast_ms: 300, slow_ms: 450, max_timeout_ms: 8000 };
+    const t = data.thresholds || { fast_threshold_ms: 300, slow_threshold_ms: 450, max_timeout_ms: 8000 };
     const ranges = data.speed_ranges;
     const totalSpeed = (ranges.fast + ranges.normal + ranges.slow) || 1;
     const fastPct = Math.round((ranges.fast / totalSpeed) * 100);
     const normalPct = Math.round((ranges.normal / totalSpeed) * 100);
-    const slowPct = 100 - fastPct - normalPct;
+    const slowPct = ranges.slow ? 100 - fastPct - normalPct : 0;
     const hasFilters = Boolean(data.filters?.participant_id || data.filters?.from || data.filters?.to || (data.filters?.deleted && data.filters.deleted !== 'N'));
-    const fast = formatNumberAR(t.fast_ms / 1000, 2);
-    const slow = formatNumberAR(t.slow_ms / 1000, 2);
+    const fast = formatNumberAR(t.fast_threshold_ms / 1000, 2);
+    const slow = formatNumberAR(t.slow_threshold_ms / 1000, 2);
 
     const html = `
         ${hasFilters ? `
@@ -298,8 +298,8 @@ function renderDashboard(data) {
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Reacción promedio</div>
-                <div class="stats-big nowrap">${formatNumberAR((k.avg_reaction_ms || 0) / 1000, 2)} <span class="stats-unit">s</span></div>
-                <div class="stats-sub nowrap">Récord: <b style="color: var(--primary);">${formatNumberAR((k.min_reaction_ms || 0) / 1000, 2)} s</b></div>
+                <div class="stats-big nowrap">${k.avg_reaction_ms ? `${formatNumberAR(k.avg_reaction_ms / 1000, 2)} <span class="stats-unit">s</span>` : '-'}</div>
+                <div class="stats-sub nowrap">Récord: <b style="color: var(--primary);">${secondsOrDash(k.min_reaction_ms)}</b></div>
             </div>
             <div class="kpi-card">
                 <div class="kpi-label">Uso de embrague por sesión</div>
@@ -320,7 +320,7 @@ function renderDashboard(data) {
                 <span><i style="background: #34d399;"></i>Rápido (&lt;${fast} s): <b>${ranges.fast}</b> (${fastPct}%)</span>
                 <span><i style="background: var(--accent);"></i>Normal (${fast} - ${slow} s): <b>${ranges.normal}</b> (${normalPct}%)</span>
                 <span><i style="background: #f87171;"></i>Lento (&gt;${slow} s): <b>${ranges.slow}</b> (${slowPct}%)</span>
-            </div>`, `<span class="stats-sub">${k.total_events} eventos totales</span>`)}
+            </div>`, `<span class="stats-sub">${ranges.fast + ranges.normal + ranges.slow} eventos con tiempo medido</span>`)}
 
         ${renderMonthly(data.monthly)}
 
@@ -362,14 +362,20 @@ function renderDashboard(data) {
     container.innerHTML = html;
 }
 
+// Tiempo en segundos, o "-" si no hay ningún tiempo medido
+function secondsOrDash(ms) {
+    const value = parseFloat(ms) || 0;
+    return value > 0 ? `${formatNumberAR(value / 1000, 2)} s` : '-';
+}
+
 function renderLeaderboard(drivers) {
     if (!drivers || !drivers.length) {
         return '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Sin datos suficientes para este filtro</td></tr>';
     }
 
     return drivers.map((d, index) => {
-        const avg = formatNumberAR((parseFloat(d.avg_reaction_ms) || 0) / 1000, 2);
-        const best = formatNumberAR((parseFloat(d.best_reaction_ms) || 0) / 1000, 2);
+        const avg = secondsOrDash(d.avg_reaction_ms);
+        const best = secondsOrDash(d.best_reaction_ms);
         const accVal = parseFloat(d.accuracy_pct) || 0;
         const pos = index < 3 ? `<span class="rank-pos rank-top">${index + 1}</span>` : `<span class="rank-pos">${index + 1}</span>`;
 
@@ -377,8 +383,8 @@ function renderLeaderboard(drivers) {
             <tr>
                 <td data-label="Conductor">${pos} ${escapeHtml(d.name)}</td>
                 <td data-label="Pruebas">${d.sessions_count}</td>
-                <td data-label="Promedio (s)"><b>${avg} s</b></td>
-                <td data-label="Mejor (s)">${best} s</td>
+                <td data-label="Promedio (s)"><b>${avg}</b></td>
+                <td data-label="Mejor (s)">${best}</td>
                 <td data-label="Precisión"><span class="badge ${precisionBadgeClass(accVal)}">${formatNumberAR(accVal, 1)}%</span></td>
             </tr>
         `;
@@ -394,13 +400,13 @@ function renderStimulusBreakdown(list) {
         const count = parseInt(s.count) || 0;
         const aciertos = parseInt(s.aciertos) || 0;
         const pctVal = count > 0 ? (aciertos / count) * 100 : 0;
-        const avg = formatNumberAR((parseFloat(s.avg_ms) || 0) / 1000, 2);
+        const avg = secondsOrDash(s.avg_ms);
 
         return `
             <tr>
                 <td data-label="Estímulo"><b>${escapeHtml(s.stimulus)}</b></td>
                 <td data-label="Evaluaciones">${count}</td>
-                <td data-label="Promedio (s)"><b>${avg} s</b></td>
+                <td data-label="Promedio (s)"><b>${avg}</b></td>
                 <td data-label="Aciertos"><span class="badge ${precisionBadgeClass(pctVal)}">${aciertos}/${count} (${formatNumberAR(pctVal, 1)}%)</span></td>
             </tr>
         `;

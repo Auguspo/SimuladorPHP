@@ -38,6 +38,12 @@ async function loadSession() {
 
         if (!json.ok) {
             showToast(json.error || 'Sesión no encontrada.', 'error', 5000);
+            if (response.status === 404) {
+                status.textContent = 'Sesión no encontrada.';
+                container.innerHTML = '<div class="empty-state">No existe una sesión con ese número. <a href="/" style="color: var(--primary);">Volver a Sesiones</a></div>';
+                const profileBtn = document.getElementById('btnViewProfile');
+                if (profileBtn) profileBtn.style.display = 'none';
+            }
             return;
         }
 
